@@ -416,6 +416,10 @@ final class GameScene: SKScene {
 
         guard let tiles else { return }
         let scale = view?.contentScaleFactor ?? 2
+        if let (image, size) = SurfaceCache.shared.take(i, scale: scale) {
+            chunk.setSurface(image, size: size)
+            return
+        }
         if synchronous {
             if let (image, size) = RoadChunk.renderSurface(index: i, terrain: terrain, tiles: tiles, scale: scale) {
                 chunk.setSurface(image, size: size)

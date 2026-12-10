@@ -141,3 +141,22 @@ final class RoadChunk {
         }
     }
 }
+
+/// Road pictures drawn ahead of time (by the splash scene), so the game starts without drawing them.
+final class SurfaceCache {
+    static let shared = SurfaceCache()
+    private var store: [Int: (CGImage, CGSize, CGFloat)] = [:]
+    private let lock = NSLock()
+
+    func put(_ index: Int, _ image: CGImage, _ size: CGSize, scale: CGFloat) {
+        lock.lock(); defer { lock.unlock() }
+        store[index] = (image, size, scale)
+    }
+
+    /// Returns and forgets the picture for `index` if it was drawn at the same scale.
+    func take(_ index: Int, scale: CGFloat) -> (CGImage, CGSize)? {
+        lock.lock(); defer { lock.unlock() }
+        guard let e = store.removeValue(forKey: index), e.2 == scale else { return nil }
+        return (e.0, e.1)
+    }
+}

@@ -11,8 +11,9 @@ let catalog = root.appendingPathComponent("HappyBus/Resources/Assets.xcassets")
 let artJSON = root.appendingPathComponent("HappyBus/Resources/art.json")
 let fm = FileManager.default
 
-/// Sprites the game uses. Older drafts in Design/svg (passenger_*, prop_busstop) are skipped.
-let skip: Set<String> = ["passenger_boy", "passenger_girl", "passenger_gran", "prop_busstop"]
+/// Sprites the game uses. Older drafts in Design/svg (passenger_*, prop_busstop) are skipped,
+/// and the splash rays are drawn in code (a 1200×1200 texture would be far too large).
+let skip: Set<String> = ["passenger_boy", "passenger_girl", "passenger_gran", "prop_busstop", "splash_rays"]
 
 func loadSVG(_ name: String) -> NSImage {
     guard let img = NSImage(contentsOf: svgDir.appendingPathComponent(name + ".svg")) else {
@@ -111,4 +112,43 @@ do {
                "info": ["author": "xcode", "version": 1]],
               to: set.appendingPathComponent("Contents.json"))
     print("✓ AppIcon 1024×1024")
+}
+
+// MARK: - iOS launch screen: a static picture (logo over the bus) on a sky-coloured background.
+do {
+    let logo = loadSVG("logo_happybus"), body = loadSVG("body_yellow"), wheel = loadSVG("wheel"), driver = loadSVG("driver")
+    let doorL = loadSVG("door_left_yellow"), doorR = loadSVG("door_right_yellow")
+    let w: CGFloat = 340, h: CGFloat = 270
+    let set = catalog.appendingPathComponent("LaunchLogo.imageset")
+    try? fm.removeItem(at: set)
+    try! fm.createDirectory(at: set, withIntermediateDirectories: true)
+    var images: [[String: String]] = [["idiom": "universal", "scale": "1x"]]
+    for scale in [2, 3] {
+        let rep = bitmap(width: Int(w) * scale, height: Int(h) * scale, alpha: true)
+        render(rep) {
+            let k = CGFloat(scale)
+            logo.draw(in: NSRect(x: 0, y: (h - 111) * k, width: w * k, height: 111 * k))
+            // Bus at 0.7 scale, centred under the logo (320×200 y-down design space).
+            let s: CGFloat = 0.7, ox = (w - 320 * s) / 2, oy: CGFloat = 4
+            func r(_ x: CGFloat, _ y: CGFloat, _ bw: CGFloat, _ bh: CGFloat) -> NSRect {
+                NSRect(x: (ox + x * s) * k, y: (oy + (200 - y - bh) * s) * k, width: bw * s * k, height: bh * s * k)
+            }
+            body.draw(in: r(0, 0, 320, 200))
+            driver.draw(in: r(250, 46, 52, 52))
+            doorL.draw(in: r(140, 46, 21, 110))
+            doorR.draw(in: r(160, 46, 21, 110))
+            for wx in [82.0, 244.0] { wheel.draw(in: r(wx - 32, 160 - 32, 64, 64)) }
+        }
+        let file = "LaunchLogo@\(scale)x.png"
+        writePNG(rep, to: set.appendingPathComponent(file))
+        images.append(["idiom": "universal", "scale": "\(scale)x", "filename": file])
+    }
+    writeJSON(["images": images, "info": ["author": "xcode", "version": 1]], to: set.appendingPathComponent("Contents.json"))
+
+    let color = catalog.appendingPathComponent("LaunchBackground.colorset")
+    try? fm.createDirectory(at: color, withIntermediateDirectories: true)
+    writeJSON(["colors": [["idiom": "universal", "color": ["color-space": "srgb", "components":
+                ["red": "0x8F", "green": "0xD3", "blue": "0xF4", "alpha": "1.000"]]]],
+               "info": ["author": "xcode", "version": 1]], to: color.appendingPathComponent("Contents.json"))
+    print("✓ LaunchLogo, LaunchBackground")
 }

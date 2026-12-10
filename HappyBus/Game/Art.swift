@@ -41,25 +41,35 @@ enum Art {
 
     // MARK: - Pictures drawn in code (spec: the road note, counter icons)
 
-    static let note: SKTexture = drawn(size: CGSize(width: 30, height: 36)) { ctx in
-        let path = UIBezierPath()
-        path.move(to: CGPoint(x: 19, y: 27))
-        path.addLine(to: CGPoint(x: 19, y: 5))
-        path.addCurve(to: CGPoint(x: 27, y: 17), controlPoint1: CGPoint(x: 23, y: 7), controlPoint2: CGPoint(x: 30, y: 10))
-        path.lineWidth = 3
-        path.lineCapStyle = .round
-        path.lineJoinStyle = .round
-        Palette.plum.setStroke()
-        path.stroke()
-        ctx.cgContext.saveGState()
-        ctx.cgContext.translateBy(x: 12, y: 27)
-        ctx.cgContext.rotate(by: -0.35)
-        let head = UIBezierPath(ovalIn: CGRect(x: -9, y: -6.5, width: 18, height: 13))
-        Palette.lavender.setFill()
-        head.fill()
-        head.lineWidth = 3
-        head.stroke()
-        ctx.cgContext.restoreGState()
+    static let note: SKTexture = note(Palette.lavender)
+
+    private static var noteCache: [UIColor: SKTexture] = [:]
+
+    /// A note with a coloured head (the splash scene floats notes in several colours).
+    static func note(_ color: UIColor) -> SKTexture {
+        if let t = noteCache[color] { return t }
+        let t = drawn(size: CGSize(width: 30, height: 36)) { ctx in
+            let path = UIBezierPath()
+            path.move(to: CGPoint(x: 19, y: 27))
+            path.addLine(to: CGPoint(x: 19, y: 5))
+            path.addCurve(to: CGPoint(x: 27, y: 17), controlPoint1: CGPoint(x: 23, y: 7), controlPoint2: CGPoint(x: 30, y: 10))
+            path.lineWidth = 3
+            path.lineCapStyle = .round
+            path.lineJoinStyle = .round
+            Palette.plum.setStroke()
+            path.stroke()
+            ctx.cgContext.saveGState()
+            ctx.cgContext.translateBy(x: 12, y: 27)
+            ctx.cgContext.rotate(by: -0.35)
+            let head = UIBezierPath(ovalIn: CGRect(x: -9, y: -6.5, width: 18, height: 13))
+            color.setFill()
+            head.fill()
+            head.lineWidth = 3
+            head.stroke()
+            ctx.cgContext.restoreGState()
+        }
+        noteCache[color] = t
+        return t
     }
 
     static let personIcon: SKTexture = drawn(size: CGSize(width: 26, height: 26)) { _ in

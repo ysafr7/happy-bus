@@ -135,6 +135,10 @@
     56,
     86
   ],
+  "logo_happybus" : [
+    674,
+    220
+  ],
   "mama_seat" : [
     48,
     52
@@ -178,6 +182,10 @@
   "road_grass_edge" : [
     208,
     20
+  ],
+  "splash_near_hills" : [
+    1024,
+    390
   ],
   "stop_beach" : [
     120,

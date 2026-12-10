@@ -10,7 +10,13 @@ A calm game for children aged 3–6. A yellow bus drives over soft hills, picks 
 
 No CocoaPods or SPM. Requires iOS 16+. Landscape only.
 
-In the simulator you can launch with the `-autodrive YES` argument (Edit Scheme → Arguments): the gas pedal is held down for you.
+In the simulator you can pass launch arguments (Edit Scheme → Arguments): `-autodrive YES` holds the gas pedal for you, and `-autoplay YES` presses Play on the splash screen by itself.
+
+## Startup
+
+1. **iOS launch screen**: a static picture of sky, logo and bus (`Support/Info.plist`, `LaunchLogo`).
+2. **Loading splash** (`SplashScene`): the loading bar is a road. The bus drives along it with the real loading progress (textures, sound, the first road pieces), stops at the bus stop, the bunny and the girl get on, and a Play button pops up. It stays at least 1.5 s.
+3. **Game** (`GameScene`): opens when Play is tapped.
 
 ## Controls
 
@@ -29,6 +35,7 @@ Multitouch works, so you can hold the gas and press the horn at the same time.
 HappyBus/
   App/            AppDelegate + SceneDelegate, GameViewController (scene is 390 pt tall, width follows the screen)
   Game/
+    SplashScene   loading splash: rays, hills, logo, bus as the progress bar, Play button
     GameScene     main loop: driving, stop assist, boarding, notes, camera, road chunks
     Bus           chassis + 2 wheels on SKPhysicsJointPin, doors, windows, visual suspension
     Terrain       road profile (sum of sines, flat start, level hollows at stops)
