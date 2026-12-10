@@ -1,0 +1,222 @@
+{
+  "bear_seat" : [
+    48,
+    52
+  ],
+  "bear_stand" : [
+    56,
+    86
+  ],
+  "bear_wave" : [
+    56,
+    86
+  ],
+  "bg0_sky" : [
+    1024,
+    390
+  ],
+  "bg1_clouds" : [
+    1024,
+    390
+  ],
+  "bg2_far_hills" : [
+    1024,
+    390
+  ],
+  "bg3_near_hills" : [
+    1024,
+    390
+  ],
+  "body_yellow" : [
+    320,
+    200
+  ],
+  "boy_seat" : [
+    48,
+    52
+  ],
+  "boy_stand" : [
+    56,
+    86
+  ],
+  "boy_wave" : [
+    56,
+    86
+  ],
+  "bunny_seat" : [
+    48,
+    52
+  ],
+  "bunny_stand" : [
+    56,
+    86
+  ],
+  "bunny_wave" : [
+    56,
+    86
+  ],
+  "dad_seat" : [
+    48,
+    52
+  ],
+  "dad_stand" : [
+    56,
+    86
+  ],
+  "dad_wave" : [
+    56,
+    86
+  ],
+  "door_left_yellow" : [
+    21,
+    110
+  ],
+  "door_right_yellow" : [
+    21,
+    110
+  ],
+  "driver" : [
+    52,
+    52
+  ],
+  "girl_seat" : [
+    48,
+    52
+  ],
+  "girl_stand" : [
+    56,
+    86
+  ],
+  "girl_wave" : [
+    56,
+    86
+  ],
+  "glass_shine" : [
+    320,
+    200
+  ],
+  "gran_seat" : [
+    48,
+    52
+  ],
+  "gran_stand" : [
+    56,
+    86
+  ],
+  "gran_wave" : [
+    56,
+    86
+  ],
+  "grandpa_seat" : [
+    48,
+    52
+  ],
+  "grandpa_stand" : [
+    56,
+    86
+  ],
+  "grandpa_wave" : [
+    56,
+    86
+  ],
+  "ground_fill" : [
+    256,
+    256
+  ],
+  "kitten_seat" : [
+    48,
+    52
+  ],
+  "kitten_stand" : [
+    56,
+    86
+  ],
+  "kitten_wave" : [
+    56,
+    86
+  ],
+  "mama_seat" : [
+    48,
+    52
+  ],
+  "mama_stand" : [
+    56,
+    86
+  ],
+  "mama_wave" : [
+    56,
+    86
+  ],
+  "prop_bush" : [
+    48,
+    34
+  ],
+  "prop_flower" : [
+    24,
+    36
+  ],
+  "prop_stone" : [
+    32,
+    24
+  ],
+  "puppy_seat" : [
+    48,
+    52
+  ],
+  "puppy_stand" : [
+    56,
+    86
+  ],
+  "puppy_wave" : [
+    56,
+    86
+  ],
+  "road_asphalt" : [
+    208,
+    30
+  ],
+  "road_grass_edge" : [
+    208,
+    20
+  ],
+  "stop_beach" : [
+    120,
+    114
+  ],
+  "stop_farm" : [
+    160,
+    116
+  ],
+  "stop_mushroom" : [
+    142,
+    118
+  ],
+  "stop_shelter" : [
+    160,
+    116
+  ],
+  "stop_sign" : [
+    40,
+    112
+  ],
+  "toddler_seat" : [
+    48,
+    52
+  ],
+  "toddler_stand" : [
+    56,
+    86
+  ],
+  "toddler_wave" : [
+    56,
+    86
+  ],
+  "wheel" : [
+    64,
+    64
+  ],
+  "wiper" : [
+    12,
+    38
+  ]
+}
