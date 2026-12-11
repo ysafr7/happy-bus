@@ -10,6 +10,10 @@ final class Parallax: SKNode {
     }
 
     private var layers: [Layer] = []
+    /// The smiling sun hangs in the sky between the sky and the clouds: its rays turn, it bobs and blinks.
+    private let sun = SKNode()
+    private let sunRays = Art.sprite("sun_rays")
+    private let sunFace = Art.sprite("sun_face")
     private let reduceMotion = UIAccessibility.isReduceMotionEnabled
 
     override init() {
@@ -30,11 +34,23 @@ final class Parallax: SKNode {
             }
             layers.append(Layer(tiles: tiles, speed: speed, drift: drift))
         }
+        sun.zPosition = Z.sky + 0.5
+        sun.setScale(0.8)
+        sun.addChild(sunRays)
+        sun.addChild(sunFace)
+        addChild(sun)
     }
 
     required init?(coder aDecoder: NSCoder) { fatalError() }
 
     func update(cameraX: CGFloat, time: CGFloat, width: CGFloat) {
+        sun.position = CGPoint(x: -width / 2 + width * 0.62, y: 195 - 62)
+        if !reduceMotion {
+            sunRays.zRotation = -time * 0.14
+            sunFace.position.y = -sin(time * 2) * 2
+            let blink = time.truncatingRemainder(dividingBy: 3.6) < 0.15
+            sunFace.texture = Art.texture(blink ? "sun_face_blink" : "sun_face")
+        }
         for layer in layers {
             let drift = reduceMotion ? 0 : time * layer.drift
             let offset = -positiveMod(cameraX * layer.speed + drift, 1024)

@@ -1,8 +1,10 @@
 import SpriteKit
 
-/// The one scene of the MVP: level 1 "Колёса крутятся" as an endless drive, plus the horn of level 2.
-/// Every frame it reads the buttons, drives the wheels, keeps the bus upright, runs boarding at stops,
-/// collects notes, moves the camera and loads road chunks.
+/// The one scene of the MVP: level 1 "Колёса крутятся", a route from the start station over the hills
+/// with three stops to the finish station, plus the horn of level 2.
+/// Every frame it runs the level phases (lights → drive → dock → exit → done), reads the buttons,
+/// drives the wheels, keeps the bus upright, runs boarding at stops, collects notes, moves the camera
+/// and loads road chunks.
 final class GameScene: SKScene {
     var safeInsets: UIEdgeInsets = .zero { didSet { layoutHUD() } }
 
@@ -30,8 +32,23 @@ final class GameScene: SKScene {
     private var elapsed: CGFloat = 0
     private var isSetUp = false
 
+    // Level: start lights, finish ribbon, passengers getting off.
+    private enum Phase { case lights, drive, dock, exit, done }
+    private var phase = Phase.lights
+    private var phaseTime: CGFloat = 0
+    private var startGate: StartGate!
+    private var finishGate: FinishGate!
+    private var confetti: Confetti!
+    private var confettiTimer: CGFloat = 0
+    private var riders: [String] = []
+    private var leaving: (kind: String, time: CGFloat)?
+    private var exited: [(node: SKSpriteNode, targetX: CGFloat, phase: CGFloat)] = []
+    private let replayButton = SKNode()
+    private let reduceMotion = UIAccessibility.isReduceMotionEnabled
+
     /// Debug aid: launch with `-autodrive YES` to hold the gas pedal (handy in the Simulator).
     private let autodrive = UserDefaults.standard.bool(forKey: "autodrive")
+    private let skipStops = UserDefaults.standard.bool(forKey: "skipstops")
 
     // MARK: - Setup
 
@@ -52,7 +69,22 @@ final class GameScene: SKScene {
         hud.onPause = { [weak self] in self?.pauseGame() }
         hud.onResume = { [weak self] in self?.resumeGame() }
 
-        let startX: CGFloat = 200
+        startGate = StartGate(in: world, terrain: terrain)
+        finishGate = FinishGate(in: world, terrain: terrain)
+        confetti = Confetti(world: world)
+        makeReplayButton()
+
+        var startX = Level.busStartRearWheel - Bus.wheelAnchors[0].x
+        // Debug aid: `-startx 3800` puts the bus further along the route with the light already green.
+        let debugStart = CGFloat(UserDefaults.standard.double(forKey: "startx"))
+        if debugStart > startX {
+            startX = debugStart
+            startGate.setLight(.green)
+            startGate.setLift(1)
+            phase = .drive
+            riders = ["girl", "bunny", "bear"]
+            riders.forEach { bus.seat($0) }
+        }
         cam.position = CGPoint(x: cameraTargetX(busX: startX), y: size.height / 2)
         updateChunks(synchronous: true)
         bus.spawn(in: world, physics: physicsWorld, x: startX, terrain: terrain)
@@ -69,10 +101,12 @@ final class GameScene: SKScene {
 
     private func layoutHUD() {
         hud.layout(size: size, insets: safeInsets)
+        replayButton.position = CGPoint(x: -size.width / 2 + size.width * 0.22, y: size.height / 2 - size.height * 0.3)
     }
 
     private func cameraTargetX(busX: CGFloat) -> CGFloat {
-        busX + size.width * (0.5 - Tuning.busScreenFraction)
+        // The camera stops at the finish station, so nothing beyond it shows.
+        min(busX + size.width * (0.5 - Tuning.busScreenFraction), Level.worldRight - size.width / 2)
     }
 
     // MARK: - Pause (parent)
@@ -97,7 +131,13 @@ final class GameScene: SKScene {
 
     // MARK: - Touches
 
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { hud.touchesBegan(touches) }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if !replayButton.isHidden, touches.contains(where: { replayButton.contains($0.location(in: cam)) }) {
+            replay()
+            return
+        }
+        hud.touchesBegan(touches)
+    }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { hud.touchesMoved(touches) }
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { hud.touchesEnded(touches) }
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { hud.touchesEnded(touches) }
@@ -110,6 +150,7 @@ final class GameScene: SKScene {
         elapsed += CGFloat(dt)
         let fdt = CGFloat(dt)
 
+        updateLevel(fdt)
         updateDriving(fdt)
         updateBoarding(fdt)
         keepUpright(dt)
@@ -125,13 +166,186 @@ final class GameScene: SKScene {
         parallax.update(cameraX: cam.position.x, time: elapsed, width: size.width)
     }
 
+    // MARK: - Level: start and finish
+
+    private func updateLevel(_ dt: CGFloat) {
+        phaseTime += dt
+        switch phase {
+        case .lights:
+            // Red, yellow, green, then the barrier lifts and the bus may go.
+            startGate.setLight(phaseTime < Level.redTime ? .red : phaseTime < Level.yellowTime ? .yellow : .green)
+            if phaseTime >= Level.yellowTime {
+                let lift = min(1, (phaseTime - Level.yellowTime) * Level.barrierLiftSpeed)
+                startGate.setLift(lift)
+                if lift >= 1 { setPhase(.drive) }
+            }
+        case .drive:
+            if boarding == nil, bus.frontX >= Level.ribbonX + 6 {
+                finishGate.tear()
+                confetti.burst(at: finishGate.archCentre, count: 70)
+                Sound.shared.play("pop")
+                Sound.shared.play("horn", volume: 0.8)
+                bus.honk()
+                setPhase(.dock)
+            }
+        case .dock:
+            if abs(Level.dockDoorX - bus.doorX) < 6, abs(bus.velocity.dx) < 14 {
+                bus.doorTarget = 1
+                Sound.shared.play("door", volume: 0.7)
+                setPhase(.exit)
+            }
+        case .exit:
+            updateExit(dt)
+        case .done:
+            if phaseTime > 0.6, replayButton.isHidden { showReplay() }
+        }
+
+        // Exiting passengers walk to the platform, then hop and wave.
+        for (i, e) in exited.enumerated() {
+            let p = e.node
+            p.alpha = min(1, p.alpha + dt * 4)
+            let here = p.position.x <= e.targetX + 0.5
+            if !here { p.position.x = max(e.targetX, p.position.x - 60 * dt) }
+            let waving = here && sin(elapsed * 5 + e.phase) > -0.3
+            p.texture = Art.texture(exitedKinds[i] + (waving ? "_wave" : "_stand"))
+            let hop = here ? max(0, sin(elapsed * 4 + e.phase)) * 5 : abs(sin(elapsed * 12)) * 3
+            p.position.y = terrain.height(p.position.x) + 13 + (reduceMotion ? 0 : hop)
+        }
+
+        if phase == .exit || phase == .done, !reduceMotion {
+            confettiTimer -= dt
+            if confettiTimer <= 0 {
+                confettiTimer = 1.6
+                for top in finishGate.pillarTops { confetti.burst(at: top, count: 14) }
+            }
+        }
+        confetti.update(dt: dt, time: elapsed)
+    }
+
+    private var exitedKinds: [String] = []
+
+    private func setPhase(_ p: Phase) {
+        phase = p
+        phaseTime = 0
+    }
+
+    /// Everyone who rode gets off one by one: climbs out of the door, walks onto the platform and waves.
+    private func updateExit(_ dt: CGFloat) {
+        let door = bus.doorX
+        if leaving == nil, !riders.isEmpty, phaseTime > 0.5,
+           exited.last.map({ $0.node.position.x < door - 26 }) ?? true {
+            let kind = riders.removeFirst()
+            bus.unseat(kind)
+            leaving = (kind, 0)
+        }
+        if var l = leaving {
+            l.time += dt
+            leaving = l
+            bus.showInDoor(l.kind, u: max(0, 1 - l.time / Level.doorClimbTime), time: elapsed)
+            if l.time > Level.doorClimbTime {
+                bus.hideInDoor()
+                leaving = nil
+                let p = Art.sprite(l.kind + "_stand", scale: Passenger.scale)
+                p.anchorPoint = CGPoint(x: 0.5, y: 3.0 / 86.0)
+                p.position = CGPoint(x: door - 6, y: terrain.height(door - 6) + 13)
+                p.zPosition = Z.passengers
+                p.alpha = 0
+                world.addChild(p)
+                exited.append((p, Level.finishX + 268 - CGFloat(exited.count) * 22, CGFloat.random(in: 0...6)))
+                exitedKinds.append(l.kind)
+                Sound.shared.play("ding", volume: 0.7)
+            }
+        }
+        if leaving == nil, riders.isEmpty, exited.allSatisfy({ $0.node.position.x <= $0.targetX + 0.5 }) {
+            setPhase(.done)
+        }
+    }
+
+    // MARK: - Replay
+
+    private func makeReplayButton() {
+        let r = clamp(size.width * 0.055, 28, 48)
+        let circle = SKShapeNode(circleOfRadius: r)
+        circle.fillColor = Palette.coral
+        circle.strokeColor = Palette.plum
+        circle.lineWidth = 5
+        let shadow = SKShapeNode(circleOfRadius: r)
+        shadow.fillColor = Palette.plum
+        shadow.strokeColor = .clear
+        shadow.position.y = -6
+        // A circular arrow, drawn in a 40 × 40 box like the design's icon.
+        let k = r * 1.1 / 40
+        let arc = CGMutablePath()
+        arc.addArc(center: .zero, radius: 10 * k, startAngle: 0, endAngle: -.pi * 1.62, clockwise: true)
+        let arrow = SKShapeNode(path: arc)
+        arrow.strokeColor = Palette.paper
+        arrow.lineWidth = 5.5 * k
+        arrow.lineCap = .round
+        let head = CGMutablePath()
+        head.addLines(between: [CGPoint(x: 2 * k, y: 14 * k), CGPoint(x: 10 * k, y: 9 * k), CGPoint(x: 3 * k, y: 3 * k)])
+        head.closeSubpath()
+        let tip = SKShapeNode(path: head)
+        tip.fillColor = Palette.paper
+        tip.strokeColor = Palette.paper
+        tip.lineWidth = 2 * k
+        tip.lineJoin = .round
+        for n in [shadow, circle, arrow, tip] { replayButton.addChild(n) }
+        replayButton.zPosition = Z.overlay
+        replayButton.isHidden = true
+        cam.addChild(replayButton)
+    }
+
+    private func showReplay() {
+        replayButton.isHidden = false
+        replayButton.setScale(0)
+        let grow = SKAction.scale(to: 1, duration: 0.35)
+        grow.timingFunction = { t in  // a little overshoot, like the design's spring
+            let s: Float = 2.2
+            let u = t - 1
+            return u * u * ((s + 1) * u + s) + 1
+        }
+        replayButton.run(grow)
+        Sound.shared.play("pop", volume: 0.7)
+    }
+
+    private func replay() {
+        guard let view else { return }
+        Sound.shared.play("horn")
+        let scene = GameScene(size: size)
+        scene.scaleMode = scaleMode
+        scene.safeInsets = safeInsets
+        view.presentScene(scene, transition: .fade(with: Palette.sky, duration: 0.6))
+    }
+
+    /// The finish platform: drive the door there by itself, backing up a little if it went past.
+    private func dockTarget() -> (CGFloat, CGFloat) {
+        let d = Level.dockDoorX - bus.doorX
+        let target = d > 0 ? min(Tuning.maxSpeed * 0.6, max(10, d * 1.1)) : max(-40, d * 1.1)
+        return (target, Tuning.brakeDeceleration)
+    }
+
     // MARK: - Driving
 
     private func updateDriving(_ dt: CGFloat) {
-        let gas = hud.gasHeld || autodrive
+        // With -autodrive the gas is let go near each open stop, like a child who wants the passengers.
+        // With -skipstops YES it keeps the gas down and drives past every stop.
+        let gas = hud.gasHeld || (autodrive && (skipStops || !openStopAhead(within: Tuning.assistDistance)))
         let brake = hud.brakeHeld && !hud.gasHeld
         var target: CGFloat = 0
         var rate = Tuning.idleDeceleration
+
+        if phase == .lights || phase == .exit || phase == .done {
+            // Waiting at the light, or parked at the finish: the bus stands still.
+            driveSpeed = 0
+            bus.setWheelSpeed(0)
+            return
+        }
+        if phase == .dock {
+            (target, rate) = dockTarget()
+            driveSpeed = approach(driveSpeed, target, rate * dt)
+            bus.setWheelSpeed(driveSpeed)
+            return
+        }
 
         if boarding != nil {
             target = 0
@@ -150,7 +364,11 @@ final class GameScene: SKScene {
             }
         }
 
-        if boarding == nil { (target, rate) = assistStop(target: target, rate: rate) }
+        if boarding == nil { (target, rate) = assistStop(target: target, rate: rate, gas: gas, brake: brake) }
+        if target < 0, bus.rearWheelX < Level.busStartRearWheel + 20 {
+            target = 0
+            rate = Tuning.brakeDeceleration
+        }
 
         driveSpeed = approach(driveSpeed, target, rate * dt)
         bus.setWheelSpeed(driveSpeed)
@@ -162,15 +380,17 @@ final class GameScene: SKScene {
         }
     }
 
-    /// The game helps the child stop: within 240 points of a stop the bus slows so the door ends up at the stop.
-    private func assistStop(target: CGFloat, rate: CGFloat) -> (CGFloat, CGFloat) {
+    /// The game helps the child stop: if the gas is let go within 240 points of a stop, the bus rolls on
+    /// and stops with the door at the stop. Holding the gas drives past the stop without picking anyone up
+    /// (the stop stays open, so the child can back up to it).
+    private func assistStop(target: CGFloat, rate: CGFloat, gas: Bool, brake: Bool) -> (CGFloat, CGFloat) {
         let door = bus.doorX
         let open = nearbyStops().filter { !$0.done }
-        if target > 0, let stop = open.map({ ($0, $0.center - door) }).filter({ $0.1 > 0 && $0.1 < Tuning.assistDistance }).min(by: { $0.1 < $1.1 }) {
-            let d = stop.1
-            var cap = max(0, (d - 6) * 1.3)
-            if d > 20 { cap = max(cap, 30) }
-            if cap < target { return (cap, max(rate, Tuning.brakeDeceleration)) }
+        if !gas, !brake, driveSpeed >= 0, let stop = open.map({ $0.center - door }).filter({ $0 > 0 && $0 < Tuning.assistDistance }).min() {
+            var cap = max(0, (stop - 6) * 1.3)
+            if stop > 20 { cap = max(cap, 30) }
+            cap = min(cap, max(driveSpeed, 30))  // roll on, never speed up beyond a crawl
+            return (cap, cap < driveSpeed ? Tuning.brakeDeceleration : Tuning.acceleration)
         }
         if target < 0, let stop = open.map({ ($0, $0.center - door) }).filter({ $0.1 < 0 && $0.1 > -Tuning.assistDistance }).max(by: { $0.1 < $1.1 }) {
             let d = -stop.1
@@ -179,6 +399,11 @@ final class GameScene: SKScene {
             if cap < -target { return (-cap, max(rate, Tuning.brakeDeceleration)) }
         }
         return (target, rate)
+    }
+
+    private func openStopAhead(within distance: CGFloat) -> Bool {
+        let door = bus.doorX
+        return nearbyStops().contains { !$0.done && $0.center - door > -Tuning.boardingDistance && $0.center - door < distance }
     }
 
     private func nearbyStops() -> [StopModel] {
@@ -230,11 +455,12 @@ final class GameScene: SKScene {
     // MARK: - Boarding
 
     private final class Boarding {
-        enum Phase { case opening, walking, waiting, closing }
+        enum Phase { case opening, walking, climbing, waiting, closing }
         let stop: StopModel
         var phase = Phase.opening
         var timer: CGFloat = 0
         var walker: SKSpriteNode?
+        var climber: String?
         init(stop: StopModel) { self.stop = stop }
     }
 
@@ -270,15 +496,25 @@ final class GameScene: SKScene {
             let hop = abs(sin(elapsed * 12)) * 4
             person.position.y = terrain.height(person.position.x + chunkNode.position.x) + 13 + hop
             if abs(dx) < 2 {
+                // At the door: the passenger leaves the road and climbs in (see `.climbing`).
                 _ = node.popFirstPerson()
                 b.walker = nil
-                let kind = b.stop.waiting.removeFirst()
-                person.run(.sequence([.group([.scale(to: 0.3, duration: 0.18), .fadeOut(withDuration: 0.18)]),
-                                      .removeFromParent()]))
+                person.removeFromParent()
+                b.climber = b.stop.waiting.removeFirst()
+                b.phase = .climbing; b.timer = 0
+            }
+        case .climbing:
+            // Step up into the doorway, wave from it, then go inside and appear in a window.
+            guard let kind = b.climber else { b.phase = .walking; return }
+            bus.showInDoor(kind, u: min(1, b.timer / Level.doorClimbTime), time: elapsed)
+            if b.timer > Level.doorClimbTime {
+                bus.hideInDoor()
+                b.climber = nil
+                b.phase = .walking; b.timer = 0
                 passengerBoarded(kind)
             }
         case .waiting:
-            if b.timer > 0.5 {
+            if b.timer > 0.7 {
                 b.phase = .closing; b.timer = 0
                 bus.doorTarget = 0
                 Sound.shared.play("door", volume: 0.6)
@@ -293,6 +529,7 @@ final class GameScene: SKScene {
 
     private func passengerBoarded(_ kind: String) {
         bus.seat(kind)
+        riders.append(kind)
         Sound.shared.play("ding")
         Sound.shared.play("pop", volume: 0.6)
         passengerCount += 1
@@ -360,7 +597,7 @@ final class GameScene: SKScene {
         let stopCenters = terrain.stops(from: x0 - 600, to: x0 + RoadChunk.width + 600).map { terrain.stopCenter($0) }
         for j in first...last {
             let start = CGFloat(j) * spacing + noise(Double(j) + 5) * 60
-            guard start > 500 else { continue }
+            guard start > Level.startLineX + 100, start < Level.finishX - 260 else { continue }
             let climbing = terrain.slope(start + 60) > 0.06
             let summit = terrain.height(start + 60) > terrain.height(start - 60) && terrain.height(start + 60) > terrain.height(start + 180)
             let chance: CGFloat = (climbing || summit) ? 0.85 : 0.35

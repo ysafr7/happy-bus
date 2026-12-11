@@ -1,4 +1,12 @@
 {
+  "barrier_arm" : [
+    150,
+    14
+  ],
+  "barrier_post" : [
+    32,
+    72
+  ],
   "bear_seat" : [
     48,
     52
@@ -55,6 +63,30 @@
     56,
     86
   ],
+  "confetti_circle" : [
+    16,
+    16
+  ],
+  "confetti_curl" : [
+    16,
+    16
+  ],
+  "confetti_note" : [
+    16,
+    16
+  ],
+  "confetti_rect" : [
+    16,
+    16
+  ],
+  "confetti_star" : [
+    16,
+    16
+  ],
+  "confetti_tri" : [
+    16,
+    16
+  ],
   "dad_seat" : [
     48,
     52
@@ -78,6 +110,18 @@
   "driver" : [
     52,
     52
+  ],
+  "finish_ribbon" : [
+    174,
+    34
+  ],
+  "finish_ribbon_left" : [
+    50,
+    60
+  ],
+  "finish_ribbon_right" : [
+    50,
+    60
   ],
   "girl_seat" : [
     48,
@@ -187,6 +231,18 @@
     1024,
     390
   ],
+  "start_line" : [
+    16,
+    30
+  ],
+  "station_finish" : [
+    470,
+    232
+  ],
+  "station_start" : [
+    440,
+    212
+  ],
   "stop_beach" : [
     120,
     114
@@ -207,6 +263,18 @@
     40,
     112
   ],
+  "sun_face" : [
+    96,
+    96
+  ],
+  "sun_face_blink" : [
+    96,
+    96
+  ],
+  "sun_rays" : [
+    150,
+    150
+  ],
   "toddler_seat" : [
     48,
     52
@@ -218,6 +286,18 @@
   "toddler_wave" : [
     56,
     86
+  ],
+  "traffic_light_green" : [
+    40,
+    128
+  ],
+  "traffic_light_red" : [
+    40,
+    128
+  ],
+  "traffic_light_yellow" : [
+    40,
+    128
   ],
   "wheel" : [
     64,

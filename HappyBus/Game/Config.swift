@@ -107,3 +107,34 @@ func positiveMod(_ a: CGFloat, _ m: CGFloat) -> CGFloat {
     let r = a.truncatingRemainder(dividingBy: m)
     return r < 0 ? r + m : r
 }
+
+/// One route: start station → 3 stops → finish station (design: "Happy Bus: старт и финиш").
+/// x values are world points along the road.
+enum Level {
+    static let startX: CGFloat = 60           // left edge of the start station
+    static let finishX: CGFloat = 4160        // left edge of the finish station
+    static let stopKinds = ["stop_shelter", "stop_mushroom", "stop_farm"]
+    static var stopCount: Int { stopKinds.count }
+
+    /// The bus starts under the station canopy with its rear wheel here, and can't back up past it.
+    static let busStartRearWheel: CGFloat = startX + 296
+    static let lightX: CGFloat = startX + 460
+    static let barrierX: CGFloat = startX + 500
+    static let startLineX: CGFloat = startX + 600
+
+    static let archLeft: CGFloat = finishX + 238
+    static let archRight: CGFloat = finishX + 448
+    static let pillar: CGFloat = 18
+    static var ribbonX: CGFloat { archLeft + pillar }
+    /// Where the door stops at the finish platform.
+    static var dockDoorX: CGFloat { finishX + (238 + 448) / 2 - 6 }
+    /// The camera never shows anything right of this.
+    static let worldRight: CGFloat = finishX + 520
+
+    // Start sequence: red, yellow, green, then the barrier lifts.
+    static let redTime: TimeInterval = 1.2
+    static let yellowTime: TimeInterval = 2.4
+    static let barrierLiftSpeed: CGFloat = 1.8
+    /// Seconds a passenger takes to climb in or out of the door.
+    static let doorClimbTime: CGFloat = 1.3
+}

@@ -24,6 +24,9 @@ final class Bus {
     private let doorLeftHome = local(150.5, 101)
     private let doorRightHome = local(170.5, 101)
     private var seats: [SKSpriteNode] = []
+    private var seatKinds: [String?] = [nil, nil, nil]
+    private let doorCrop = SKCropNode()
+    private let doorPerson = SKSpriteNode()
     private var seatPop: [CGFloat] = [0, 0, 0]
     private var nextSeat = 0
     private let driver = Art.sprite("driver", scale: s)
@@ -86,6 +89,15 @@ final class Bus {
         wiper.zPosition = 3
         visual.addChild(wiper)
 
+        // A passenger climbing in or out shows inside the door opening, between the glass and the door leaves.
+        doorCrop.position = Self.local(160, 99)
+        doorCrop.zPosition = 2.5
+        doorCrop.maskNode = SKSpriteNode(color: .white, size: CGSize(width: 38 * Self.s, height: 118 * Self.s))
+        doorPerson.size = CGSize(width: 63 * Self.s, height: 97 * Self.s)
+        doorCrop.addChild(doorPerson)
+        doorCrop.isHidden = true
+        visual.addChild(doorCrop)
+
         for (door, home) in [(doorLeft, doorLeftHome), (doorRight, doorRightHome)] {
             door.position = home
             door.zPosition = 3
@@ -145,6 +157,15 @@ final class Bus {
         for w in wheels { w.physicsBody?.angularVelocity = -speed / Self.wheelRadius }
     }
 
+    /// World x of the front bumper.
+    var frontX: CGFloat {
+        guard let world else { return chassis.position.x }
+        return chassis.convert(Self.local(310, 150), to: world).x
+    }
+
+    /// World x of the rear wheel's centre.
+    var rearWheelX: CGFloat { wheels[0].position.x }
+
     /// World x of the middle of the door.
     var doorX: CGFloat {
         guard let world else { return chassis.position.x }
@@ -170,7 +191,32 @@ final class Bus {
         nextSeat += 1
         seats[j].texture = Art.texture(kind + "_seat")
         seats[j].isHidden = false
+        seatKinds[j] = kind
         seatPop[j] = 1
+    }
+
+    /// The passenger leaves their window (if they have one).
+    func unseat(_ kind: String) {
+        guard let j = seatKinds.lastIndex(of: kind) else { return }
+        seatKinds[j] = nil
+        seats[j].isHidden = true
+        seatPop[j] = 1
+    }
+
+    /// Shows a passenger in the door opening. `u` goes 0 → 1 while climbing in (1 → 0 while climbing out):
+    /// first they step up, then wave in the doorway, then go inside.
+    func showInDoor(_ kind: String, u: CGFloat, time: CGFloat) {
+        let climb = min(1, u / 0.2), inside = max(0, (u - 0.75) / 0.25)
+        let waving = u > 0.2 && u < 0.75 && sin(time * 8) > -0.2
+        doorPerson.texture = Art.texture(kind + (waving ? "_wave" : "_stand"))
+        doorPerson.alpha = 1 - inside
+        let centre = Self.local(128.5 + inside * 10 + 31.5, 62.4 + (1 - climb) * 29 + 48.5)
+        doorPerson.position = CGPoint(x: centre.x - doorCrop.position.x, y: centre.y - doorCrop.position.y)
+        doorCrop.isHidden = false
+    }
+
+    func hideInDoor() {
+        doorCrop.isHidden = true
     }
 
     func honk() {

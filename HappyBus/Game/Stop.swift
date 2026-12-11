@@ -33,8 +33,8 @@ final class StopModel {
     init(index: Int, terrain: Terrain) {
         self.index = index
         center = terrain.stopCenter(index)
-        // In the MVP the stop pictures go round in a circle.
-        kind = StopKind.all[(index - 1) % StopKind.all.count]
+        let name = Level.stopKinds[(index - 1) % Level.stopCount]
+        kind = StopKind.all.first { $0.name == name } ?? StopKind.all[0]
         waiting = kind.spots.indices.map { j in
             Passenger.all[Int(noise(Double(index * 3 + j)) * CGFloat(Passenger.all.count)) % Passenger.all.count]
         }

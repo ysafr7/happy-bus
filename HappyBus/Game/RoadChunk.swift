@@ -65,6 +65,8 @@ final class RoadChunk {
             if h < 0.25 { name = "prop_flower" } else if h < 0.45 { name = "prop_stone" } else if h < 0.6 { name = "prop_bush" } else { continue }
             let wx = CGFloat(i) * slot + noise(Double(i + 7)) * 60
             guard wx >= x0, wx < x0 + Self.width else { continue }
+            // Keep the station areas clear.
+            guard wx > Level.startX + 680, wx < Level.finishX - 60 else { continue }
             if nearStops.contains(where: { abs(wx - $0) < 120 }) { continue }
             let s = Art.sprite(name)
             s.anchorPoint = CGPoint(x: 0.5, y: 0)

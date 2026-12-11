@@ -4,8 +4,9 @@ import Foundation
 /// The endless road profile. `height(x)` is the road's centre line in scene points (y up):
 /// the asphalt band spans height ± 15 and the wheels touch the road at height − 4.
 ///
-/// Hills are the spec's sum of sines. The first ~700 points are flat, then the hills grow over
-/// the next 800. Around every stop the road is flattened into a level hollow so the bus can stand still.
+/// Hills are the spec's sum of sines. The road is flat at the start station, the hills grow after it
+/// and fade out again before the finish station. Around each of the 3 stops the road is flattened
+/// into a level hollow so the bus can stand still.
 /// Thread-safe: road chunks are drawn on a background queue.
 final class Terrain {
     static let baseLine: CGFloat = 135
@@ -19,19 +20,21 @@ final class Terrain {
         38 * sin(2 * .pi * x / 1000) + 16 * sin(2 * .pi * x / 470 + 1) + 6 * sin(2 * .pi * x / 280 + 2)
     }
 
-    func amplitude(_ x: CGFloat) -> CGFloat { smoothstep((x - 700) / 800) }
+    func amplitude(_ x: CGFloat) -> CGFloat {
+        smoothstep((x - (Level.startX + 640)) / 420) * smoothstep((Level.finishX - 120 - x) / 420)
+    }
 
     /// Hills without the stop hollows.
     func base(_ x: CGFloat) -> CGFloat { Self.baseLine - amplitude(x) * waves(x) }
 
-    /// Centre of stop `i` (i ≥ 1): the lowest point of the road within ±300 of i × 1150.
+    /// Centre of stop `i` (1...3): the lowest point of the road within ±250 of its place on the route.
     func stopCenter(_ i: Int) -> CGFloat {
         lock.lock(); defer { lock.unlock() }
         if let c = centers[i] { return c }
-        let mid = CGFloat(i) * Tuning.stopSpacing
+        let mid = Level.startX + CGFloat(i) * Tuning.stopSpacing - 180
         var best = mid, bestY = CGFloat.greatestFiniteMagnitude
-        var x = mid - 300
-        while x <= mid + 300 {
+        var x = mid - 250
+        while x <= mid + 250 {
             let y = base(x)
             if y < bestY { bestY = y; best = x }
             x += 4
@@ -42,8 +45,8 @@ final class Terrain {
 
     func height(_ x: CGFloat) -> CGFloat {
         var h = base(x)
-        let i0 = Int((x / Tuning.stopSpacing).rounded())
-        for i in max(1, i0 - 1)...max(1, i0 + 1) {
+        let i0 = Int(((x - Level.startX) / Tuning.stopSpacing).rounded())
+        for i in max(1, i0 - 1)...max(1, i0 + 1) where i <= Level.stopCount {
             let c = stopCenter(i)
             let d = abs(x - c)
             guard d < Self.flatOuter else { continue }
@@ -60,8 +63,6 @@ final class Terrain {
 
     /// Indices of the stops whose centre lies in [from, to).
     func stops(from: CGFloat, to: CGFloat) -> [Int] {
-        let first = max(1, Int(floor(from / Tuning.stopSpacing)) - 1)
-        let last = max(1, Int(ceil(to / Tuning.stopSpacing)) + 1)
-        return (first...last).filter { let c = stopCenter($0); return c >= from && c < to }
+        (1...Level.stopCount).filter { let c = stopCenter($0); return c >= from && c < to }
     }
 }

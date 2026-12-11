@@ -1,6 +1,6 @@
 # Happy Bus
 
-A calm game for children aged 3–6. A yellow bus drives over soft hills, picks up passengers at stops and collects notes. You can't lose. This is the MVP from the spec: level 1, "Колёса крутятся", as an endless drive, plus the horn from level 2.
+A calm game for children aged 3–6. A yellow bus drives over soft hills, picks up passengers at stops and collects notes. You can't lose. This is the MVP from the spec: level 1, "Колёса крутятся", as one route from the start station to the finish station, plus the horn from level 2.
 
 ## Run
 
@@ -10,13 +10,16 @@ A calm game for children aged 3–6. A yellow bus drives over soft hills, picks 
 
 No CocoaPods or SPM. Requires iOS 16+. Landscape only.
 
-In the simulator you can pass launch arguments (Edit Scheme → Arguments): `-autodrive YES` holds the gas pedal for you, and `-autoplay YES` presses Play on the splash screen by itself.
+In the simulator you can pass launch arguments (Edit Scheme → Arguments): `-autodrive YES` drives for you (gas down, let go near each stop), `-skipstops YES` together with it keeps the gas down past every stop, `-autoplay YES` presses Play on the splash screen by itself, and `-startx 3800` starts the bus just before the finish with three passengers.
 
 ## Startup
 
 1. **iOS launch screen**: a static picture of sky, logo and bus (`Support/Info.plist`, `LaunchLogo`).
 2. **Loading splash** (`SplashScene`): the loading bar is a road. The bus drives along it with the real loading progress (textures, sound, the first road pieces), stops at the bus stop, the bunny and the girl get on, and a Play button pops up. It stays at least 1.5 s.
-3. **Game** (`GameScene`): opens when Play is tapped.
+3. **Game** (`GameScene`): opens when Play is tapped. The route:
+   - **Start:** the bus waits under the start station canopy. The traffic light goes red, yellow, green, the barrier lifts, and the bus may go.
+   - **Route:** hills with 3 stops (shelter, mushroom, farm).
+   - **Finish:** the bus drives under the chequered arch and breaks the ribbon; confetti flies. The bus drives itself to the platform, the doors open, every passenger gets off and waves. Then a replay button pops up and starts the route again.
 
 ## Controls
 
@@ -36,12 +39,13 @@ HappyBus/
   App/            AppDelegate + SceneDelegate, GameViewController (scene is 390 pt tall, width follows the screen)
   Game/
     SplashScene   loading splash: rays, hills, logo, bus as the progress bar, Play button
-    GameScene     main loop: driving, stop assist, boarding, notes, camera, road chunks
+    GameScene     main loop: level phases, driving, stop assist, boarding, notes, camera, road chunks
+    Stations      start station (light, barrier), finish arch (ribbon), confetti
     Bus           chassis + 2 wheels on SKPhysicsJointPin, doors, windows, visual suspension
-    Terrain       road profile (sum of sines, flat start, level hollows at stops)
+    Terrain       road profile (sum of sines, flat at both stations, level hollows at stops)
     RoadChunk     1024-pt road pieces: texture (drawn in the background), edgeChain physics, props
     Stop          stop types, passengers and their state
-    Parallax      4 background layers
+    Parallax      4 background layers and the sun
     HUD           buttons and counters (no text)
     Sound         AVAudioEngine, .ambient category, the song's melody for the notes
     Art           textures from the asset catalog + sizes from art.json, the note drawn in code
@@ -59,6 +63,6 @@ python3 Tools/make_sounds.py     # synthesized WAVs (MVP placeholders)
 
 ## Decisions on the spec's open questions
 
-- **Stop assist:** on. From about 240 pt out, the bus slows down on its own so that the door stops at the stop.
-- **Level length:** the road is endless in the MVP; there is no end after 5 stops.
-- **Progress:** progress is not saved, and the menu, garage and reward screen are not built (outside the MVP).
+- **Stop assist:** on, but only when the gas is let go. Within about 240 pt of a stop, releasing the gas makes the bus roll on and stop with the door at the stop. Holding the gas drives past the stop without picking anyone up; the stop stays open, so you can back up to it. With `-autodrive` the gas is released near each open stop.
+- **Level length:** one route with 3 stops, from the start station to the finish station (design "Happy Bus: старт и финиш").
+- **Progress:** progress is not saved, and the menu and garage are not built (outside the MVP). The finish celebration (ribbon, confetti, passengers waving) stands in for the reward screen.
