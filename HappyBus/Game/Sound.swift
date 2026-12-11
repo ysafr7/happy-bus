@@ -71,3 +71,58 @@ enum Melody {
                         "c4", "f4", "f4", "f4", "f4", "a4", "c5", "a4", "f4",
                         "g4", "c4", "c4", "f4"]
 }
+
+/// Background song that plays while the bus drives. When the bus stops (light, stop, finish, pause)
+/// the music fades out and pauses; when it drives again the song carries on from the same spot.
+final class Music {
+    static let shared = Music()
+
+    private let player: AVAudioPlayer?
+    private let volume: Float = 0.45
+    private var wantsPlaying = false
+    private var pauseWork: DispatchWorkItem?
+
+    private init() {
+        _ = Sound.shared  // sets up the .ambient audio session
+        if let url = Bundle.main.url(forResource: "music_wheels", withExtension: "m4a") {
+            player = try? AVAudioPlayer(contentsOf: url)
+            player?.numberOfLoops = -1
+            player?.volume = 0
+            player?.prepareToPlay()
+        } else {
+            player = nil
+        }
+    }
+
+    /// Call every frame (cheap): `driving` is true while the bus is rolling.
+    func setDriving(_ driving: Bool) {
+        guard let player else { return }
+        // After an interruption (call, app in background) the player stops by itself: start it again.
+        if driving, wantsPlaying, !player.isPlaying { player.play() }
+        guard driving != wantsPlaying else { return }
+        wantsPlaying = driving
+        pauseWork?.cancel()
+        pauseWork = nil
+        if driving {
+            if !player.isPlaying { player.play() }
+            player.setVolume(volume, fadeDuration: 0.5)
+        } else {
+            player.setVolume(0, fadeDuration: 0.8)
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, !self.wantsPlaying else { return }
+                self.player?.pause()
+            }
+            pauseWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.85, execute: work)
+        }
+    }
+
+    /// Stops at once (scene change) and starts the song from the beginning next time.
+    func stop() {
+        pauseWork?.cancel()
+        wantsPlaying = false
+        player?.stop()
+        player?.currentTime = 0
+        player?.volume = 0
+    }
+}

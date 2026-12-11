@@ -172,12 +172,6 @@ final class Bus {
         return chassis.convert(Self.local(160.5, 150), to: world).x
     }
 
-    /// The door's position in the world, for passengers and flying notes.
-    var doorPoint: CGPoint {
-        guard let world else { return chassis.position }
-        return chassis.convert(Self.local(160.5, 110), to: world)
-    }
-
     /// True if a world point lies inside the bus body (for collecting notes).
     func contains(worldPoint p: CGPoint) -> Bool {
         guard let world else { return false }

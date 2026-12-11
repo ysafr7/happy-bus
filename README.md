@@ -49,7 +49,7 @@ HappyBus/
     HUD           buttons and counters (no text)
     Sound         AVAudioEngine, .ambient category, the song's melody for the notes
     Art           textures from the asset catalog + sizes from art.json, the note drawn in code
-  Resources/      Assets.xcassets (PNG @2x/@3x, AppIcon), art.json, Sounds/*.wav
+  Resources/      Assets.xcassets (PNG @2x/@3x, AppIcon), art.json, Sounds/*.wav, Sounds/music_wheels.m4a
 Design/svg/       source SVGs from the design preview
 Tools/            asset and sound generators
 ```
@@ -59,10 +59,13 @@ Tools/            asset and sound generators
 ```sh
 swift Tools/build_assets.swift   # SVG → PNG @2x/@3x, art.json, AppIcon
 python3 Tools/make_sounds.py     # synthesized WAVs (MVP placeholders)
+# background song: AAC from the source MP3
+afconvert -f m4af -d aac -b 160000 <song>.mp3 HappyBus/Resources/Sounds/music_wheels.m4a
 ```
 
 ## Decisions on the spec's open questions
 
+- **Music:** "The Wheels on the Bus" (AudioJungle, audiopuppy, item 22881653) plays while the bus drives. It fades out and pauses when the bus stands still (light, stops, finish, pause) and carries on from the same spot. The file in the repo is the store **preview**; replace it with the licensed track before release.
 - **Stop assist:** on, but only when the gas is let go. Within about 240 pt of a stop, releasing the gas makes the bus roll on and stop with the door at the stop. Holding the gas drives past the stop without picking anyone up; the stop stays open, so you can back up to it. With `-autodrive` the gas is released near each open stop.
 - **Level length:** one route with 3 stops, from the start station to the finish station (design "Happy Bus: старт и финиш").
 - **Progress:** progress is not saved, and the menu and garage are not built (outside the MVP). The finish celebration (ribbon, confetti, passengers waving) stands in for the reward screen.

@@ -68,8 +68,6 @@ final class HUD: SKNode {
         (overlay.childNode(withName: "dim") as? SKSpriteNode)?.size = CGSize(width: size.width + 40, height: size.height + 40)
     }
 
-    /// Where bonus notes fly to, in HUD coordinates.
-    var noteTarget: CGPoint { CGPoint(x: noteBadge.position.x - 30, y: noteBadge.position.y) }
 
     // MARK: Counters
 

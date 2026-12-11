@@ -301,6 +301,7 @@ final class SplashScene: SKScene {
         // 2. The audio engine and sound buffers.
         DispatchQueue.main.async { [weak self] in
             _ = Sound.shared
+            _ = Music.shared
             self?.tasksDone += 1
         }
         // 3. The first road pieces, drawn in the background for the game scene.

@@ -121,6 +121,7 @@ final class GameScene: SKScene {
     private func pauseGame() {
         hud.showPause(true)
         isPaused = true
+        Music.shared.setDriving(false)
     }
 
     private func resumeGame() {
@@ -155,6 +156,8 @@ final class GameScene: SKScene {
         updateBoarding(fdt)
         keepUpright(dt)
         bus.update(dt: fdt, time: elapsed)
+        // The song plays while the bus rolls and pauses when it stands still.
+        Music.shared.setDriving(!isPaused && abs(driveSpeed) > 15 && abs(bus.velocity.dx) > 10)
         collectNotes()
         updateChunks(synchronous: false)
     }
@@ -311,6 +314,7 @@ final class GameScene: SKScene {
     private func replay() {
         guard let view else { return }
         Sound.shared.play("horn")
+        Music.shared.stop()
         let scene = GameScene(size: size)
         scene.scaleMode = scaleMode
         scene.safeInsets = safeInsets
@@ -534,34 +538,6 @@ final class GameScene: SKScene {
         Sound.shared.play("pop", volume: 0.6)
         passengerCount += 1
         hud.setCounts(passengers: passengerCount, notes: noteCount)
-        flyBonusNotes(from: bus.doorPoint)
-    }
-
-    /// Three notes burst out of the door and fly into the note counter.
-    private func flyBonusNotes(from worldPoint: CGPoint) {
-        let start = cam.convert(worldPoint, from: world)
-        let target = hud.noteTarget
-        for i in 0..<3 {
-            let n = SKSpriteNode(texture: Art.note, size: CGSize(width: 22, height: 27))
-            n.position = start
-            n.zPosition = Z.flyingNotes
-            n.setScale(0.2)
-            cam.addChild(n)
-            let burst = CGVector(dx: CGFloat(i - 1) * 34, dy: 46 + CGFloat(i % 2) * 14)
-            let out = SKAction.group([.move(by: burst, duration: 0.28), .scale(to: 1.1, duration: 0.28)])
-            out.timingMode = .easeOut
-            let fly = SKAction.move(to: target, duration: 0.5)
-            fly.timingMode = .easeIn
-            n.run(.sequence([
-                .wait(forDuration: Double(i) * 0.12), out, .group([fly, .scale(to: 0.8, duration: 0.5)]),
-                .run { [weak self] in
-                    guard let self else { return }
-                    self.noteCount += 1
-                    self.hud.setCounts(passengers: self.passengerCount, notes: self.noteCount)
-                },
-                .removeFromParent(),
-            ]))
-        }
     }
 
     // MARK: - Notes on the road
