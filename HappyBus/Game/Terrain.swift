@@ -27,11 +27,12 @@ final class Terrain {
     /// Hills without the stop hollows.
     func base(_ x: CGFloat) -> CGFloat { Self.baseLine - amplitude(x) * waves(x) }
 
-    /// Centre of stop `i` (1...3): the lowest point of the road within ±250 of its place on the route.
+    /// Centre of stop `i`: the lowest point of the road within ±250 of its planned place
+    /// (stops stay at least 1950 points apart, so their level hollows never overlap).
     func stopCenter(_ i: Int) -> CGFloat {
         lock.lock(); defer { lock.unlock() }
         if let c = centers[i] { return c }
-        let mid = Level.startX + CGFloat(i) * Tuning.stopSpacing - 180
+        let mid = Level.stopPlace(i)
         var best = mid, bestY = CGFloat.greatestFiniteMagnitude
         var x = mid - 250
         while x <= mid + 250 {
@@ -45,7 +46,7 @@ final class Terrain {
 
     func height(_ x: CGFloat) -> CGFloat {
         var h = base(x)
-        let i0 = Int(((x - Level.startX) / Tuning.stopSpacing).rounded())
+        let i0 = Int(((x - Level.stopPlace(1)) / Tuning.stopSpacing).rounded()) + 1
         for i in max(1, i0 - 1)...max(1, i0 + 1) where i <= Level.stopCount {
             let c = stopCenter(i)
             let d = abs(x - c)

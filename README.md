@@ -10,7 +10,7 @@ A calm game for children aged 3–6. A yellow bus drives over soft hills, picks 
 
 No CocoaPods or SPM. Requires iOS 16+. Landscape only.
 
-In the simulator you can pass launch arguments (Edit Scheme → Arguments): `-autodrive YES` drives for you (gas down, let go near each stop), `-skipstops YES` together with it keeps the gas down past every stop, `-autoplay YES` presses Play on the splash screen by itself, and `-startx 3800` starts the bus just before the finish with three passengers.
+In the simulator you can pass launch arguments (Edit Scheme → Arguments): `-autodrive YES` drives for you (gas down, let go near each stop), `-skipstops YES` together with it keeps the gas down past every stop, `-autoplay YES` presses Play on the splash screen by itself, and `-startx 16200` starts the bus just before the finish with three passengers. In Debug builds the console logs each stop and the finish time (`[stop]`, `[route]`).
 
 ## Startup
 
@@ -18,7 +18,7 @@ In the simulator you can pass launch arguments (Edit Scheme → Arguments): `-au
 2. **Loading splash** (`SplashScene`): the loading bar is a road. The bus drives along it with the real loading progress (textures, sound, the first road pieces), stops at the bus stop, the bunny and the girl get on, and a Play button pops up. It stays at least 1.5 s.
 3. **Game** (`GameScene`): opens when Play is tapped. The route:
    - **Start:** the bus waits under the start station canopy. The traffic light goes red, yellow, green, the barrier lifts, and the bus may go.
-   - **Route:** hills with 3 stops (shelter, mushroom, farm).
+   - **Route:** long stretches of hills with 7 stops (shelter, mushroom, farm, beach, sign), 3 passengers at each: up to 21 passengers. With every stop taken the route lasts about 2 minutes.
    - **Finish:** the bus drives under the chequered arch and breaks the ribbon; confetti flies. The bus drives itself to the platform, the doors open, every passenger gets off and waves. Then a replay button pops up and starts the route again.
 
 ## Controls
@@ -67,5 +67,5 @@ afconvert -f m4af -d aac -b 160000 <song>.mp3 HappyBus/Resources/Sounds/music_wh
 
 - **Music:** "The Wheels on the Bus" (AudioJungle, audiopuppy, item 22881653) plays while the bus drives. It fades out and pauses when the bus stands still (light, stops, finish, pause) and carries on from the same spot. The file in the repo is the store **preview**; replace it with the licensed track before release.
 - **Stop assist:** on, but only when the gas is let go. Within about 240 pt of a stop, releasing the gas makes the bus roll on and stop with the door at the stop. Holding the gas drives past the stop without picking anyone up; the stop stays open, so you can back up to it. With `-autodrive` the gas is released near each open stop.
-- **Level length:** one route with 3 stops, from the start station to the finish station (design "Happy Bus: старт и финиш").
+- **Level length:** one route with 7 stops about 2450 pt apart, about 2 minutes and up to 21 passengers, from the start station to the finish station (design "Happy Bus: старт и финиш"). Measured with `-autodrive`: finish at 118 s from the scene start, 21 passengers.
 - **Progress:** progress is not saved, and the menu and garage are not built (outside the MVP). The finish celebration (ribbon, confetti, passengers waving) stands in for the reward screen.

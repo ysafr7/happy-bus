@@ -35,6 +35,9 @@ final class Bus {
     var doorTarget: CGFloat = 0
     private var bob: CGFloat = 0
     private var bobVelocity: CGFloat = 0
+    /// Horn: sound waves in front of the bus for half a second.
+    private var hornTime: CGFloat = 0
+    private var hornWaves: [SKShapeNode] = []
     private var lastVy: CGFloat = 0
     private weak var world: SKNode?
 
@@ -214,6 +217,20 @@ final class Bus {
     }
 
     func honk() {
+        hornTime = 0.5
+        bobVelocity += 60  // a little hop, as in the design
+        if hornWaves.isEmpty {
+            hornWaves = (0..<3).map { _ in
+                let w = SKShapeNode()
+                w.strokeColor = Palette.plum
+                w.lineWidth = 7 * Self.s
+                w.lineCap = .round
+                w.position = Self.local(312, 96)
+                w.zPosition = 4
+                visual.addChild(w)
+                return w
+            }
+        }
         visual.removeAction(forKey: "honk")
         visual.run(.sequence([.scaleX(to: 1.04, y: 0.96, duration: 0.07),
                               .scaleX(to: 0.98, y: 1.03, duration: 0.09),
@@ -221,6 +238,16 @@ final class Bus {
     }
 
     func update(dt: CGFloat, time: CGFloat) {
+        if hornTime > 0 || hornWaves.contains(where: { !$0.isHidden }) {
+            hornTime = max(0, hornTime - dt)
+            for (i, w) in hornWaves.enumerated() {
+                w.isHidden = hornTime <= 0
+                guard hornTime > 0 else { continue }
+                let r = (16 + CGFloat(i) * 16 + (0.5 - hornTime) * 30) * Self.s
+                w.path = UIBezierPath(arcCenter: .zero, radius: r, startAngle: -0.7, endAngle: 0.7, clockwise: true).cgPath
+                w.alpha = min(1, hornTime * 4)
+            }
+        }
         doorOpen += (doorTarget - doorOpen) * min(1, dt * 6)
         doorLeft.position = CGPoint(x: doorLeftHome.x - 18 * Self.s * doorOpen, y: doorLeftHome.y)
         doorRight.position = CGPoint(x: doorRightHome.x + 18 * Self.s * doorOpen, y: doorRightHome.y)

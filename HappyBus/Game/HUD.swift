@@ -150,6 +150,10 @@ final class HUD: SKNode {
     }
 
     private func press(_ button: SKNode, _ down: Bool) {
+        if let horn = button.childNode(withName: "horn") as? SKSpriteNode {
+            horn.texture = Art.texture(down ? "btn_horn_pressed" : "btn_horn")
+            return
+        }
         button.childNode(withName: "face")?.position.y = down ? -5 : 0
     }
 
@@ -205,46 +209,14 @@ final class HUD: SKNode {
         return node
     }
 
+    /// The horn button from the design: a yellow circle with a bulb horn; pressed, it sinks and sends out rays.
     private static func verseButton() -> SKNode {
         let node = SKNode()
-        let shadow = SKShapeNode(circleOfRadius: verseRadius)
-        shadow.position.y = -5
-        shadow.fillColor = Palette.plum
-        shadow.strokeColor = .clear
-        node.addChild(shadow)
-        let face = SKShapeNode(circleOfRadius: verseRadius)
-        face.name = "face"
-        face.fillColor = Palette.yellow
-        face.strokeColor = Palette.plum
-        face.lineWidth = 4
+        // The 144-point picture holds a 104-point circle plus room for the rays.
+        let side = verseRadius * 2 * 144 / 104
+        let face = SKSpriteNode(texture: Art.texture("btn_horn"), size: CGSize(width: side, height: side))
+        face.name = "horn"
         face.zPosition = 1
-        // A little horn with sound waves.
-        let horn = UIBezierPath()
-        horn.move(to: CGPoint(x: -18, y: 6))
-        horn.addLine(to: CGPoint(x: -8, y: 6))
-        horn.addLine(to: CGPoint(x: 6, y: 16))
-        horn.addLine(to: CGPoint(x: 6, y: -16))
-        horn.addLine(to: CGPoint(x: -8, y: -6))
-        horn.addLine(to: CGPoint(x: -18, y: -6))
-        horn.close()
-        let hornNode = SKShapeNode(path: horn.cgPath)
-        hornNode.fillColor = Palette.coral
-        hornNode.strokeColor = Palette.plum
-        hornNode.lineWidth = 3.5
-        hornNode.lineJoin = .round
-        hornNode.zPosition = 1
-        face.addChild(hornNode)
-        for (i, r) in [CGFloat(9), 17].enumerated() {
-            let wave = UIBezierPath(arcCenter: CGPoint(x: 6, y: 0), radius: r, startAngle: -0.7, endAngle: 0.7, clockwise: true)
-            let w = SKShapeNode(path: wave.cgPath)
-            w.position.x = 4
-            w.strokeColor = Palette.plum
-            w.lineWidth = 3.5
-            w.lineCap = .round
-            w.zPosition = 1
-            w.alpha = i == 0 ? 1 : 0.7
-            face.addChild(w)
-        }
         node.addChild(face)
         return node
     }

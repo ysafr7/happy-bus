@@ -15,13 +15,13 @@ enum Tuning {
 
     // Road
     static let chunkWidth: CGFloat = 1024
-    static let stopSpacing: CGFloat = 1150
+    static let stopSpacing: CGFloat = 2450
 
     // Stops
     static let assistDistance: CGFloat = 240
     static let boardingDistance: CGFloat = 45
     static let boardingMaxSpeed: CGFloat = 20
-    static let passengerWalkSpeed: CGFloat = 80
+    static let passengerWalkSpeed: CGFloat = 110
 
     // Never lose
     static let tiltLimit: CGFloat = 12 * .pi / 180
@@ -108,12 +108,17 @@ func positiveMod(_ a: CGFloat, _ m: CGFloat) -> CGFloat {
     return r < 0 ? r + m : r
 }
 
-/// One route: start station → 3 stops → finish station (design: "Happy Bus: старт и финиш").
+/// One route: start station → 7 stops → finish station (design: "Happy Bus: старт и финиш").
+/// Tuned for about 2 minutes of play and up to 21 passengers (3 at each stop).
 /// x values are world points along the road.
 enum Level {
     static let startX: CGFloat = 60           // left edge of the start station
-    static let finishX: CGFloat = 4160        // left edge of the finish station
-    static let stopKinds = ["stop_shelter", "stop_mushroom", "stop_farm"]
+    static let stopKinds = ["stop_shelter", "stop_mushroom", "stop_farm", "stop_beach", "stop_sign",
+                             "stop_mushroom", "stop_shelter"]
+    /// Planned place of stop `i` (1...stopCount); the terrain moves it up to ±250 into the nearest dip.
+    static func stopPlace(_ i: Int) -> CGFloat { startX + 900 + CGFloat(i - 1) * Tuning.stopSpacing }
+    /// Left edge of the finish station: 830 points after the last stop.
+    static let finishX: CGFloat = startX + 900 + CGFloat(stopKinds.count - 1) * Tuning.stopSpacing + 830
     static var stopCount: Int { stopKinds.count }
 
     /// The bus starts under the station canopy with its rear wheel here, and can't back up past it.
@@ -135,6 +140,8 @@ enum Level {
     static let redTime: TimeInterval = 1.2
     static let yellowTime: TimeInterval = 2.4
     static let barrierLiftSpeed: CGFloat = 1.8
-    /// Seconds a passenger takes to climb in or out of the door.
-    static let doorClimbTime: CGFloat = 1.3
+    /// Seconds a passenger takes to climb in through the door, and out of it at the finish
+    /// (shorter, so 30 passengers get off in about 15 seconds).
+    static let doorClimbTime: CGFloat = 0.75
+    static let exitClimbTime: CGFloat = 0.45
 }

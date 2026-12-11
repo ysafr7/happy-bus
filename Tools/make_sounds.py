@@ -50,18 +50,21 @@ def silence(dur):
 
 
 def horn():
-    """Friendly two-tone "би-би"."""
-    def beep():
-        n = int(0.2 * RATE)
+    """Bulb-horn "би-бииип" from the design: two sawtooth beeps (G4 + B4), low-passed at 1400 Hz."""
+    def beep(dur):
+        n = int(dur * RATE)
         out = []
+        lp = 0.0
+        alpha = 1 - math.exp(-2 * math.pi * 1400 / RATE)  # one-pole low-pass
         for i in range(n):
             t = i / RATE
             v = 0.0
-            for f in (370.0, 466.0):  # F#4 + A#4, a soft major third
-                v += math.sin(2 * math.pi * f * t) + 0.35 * math.sin(4 * math.pi * f * t) + 0.15 * math.sin(6 * math.pi * f * t)
-            out.append(v * env(i, n, 0.015, 0.05))
+            for f in (392.0, 494.0):
+                v += 2 * ((f * t) % 1.0) - 1  # sawtooth
+            lp += alpha * (v - lp)
+            out.append(lp * env(i, n, 0.02, 0.04))
         return out
-    return beep() + silence(0.07) + beep()
+    return beep(0.16) + silence(0.06) + beep(0.30)
 
 
 def door():

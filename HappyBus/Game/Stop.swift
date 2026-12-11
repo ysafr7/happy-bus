@@ -1,16 +1,16 @@
 import SpriteKit
 
-/// The five stop pictures, with their size and the spots where passengers wait (x from the left edge).
+/// The five stop pictures and the three spots where passengers wait (x from the stop's left edge).
 struct StopKind {
     let name: String
     let spots: [CGFloat]
 
     static let all: [StopKind] = [
-        StopKind(name: "stop_sign", spots: [30]),
-        StopKind(name: "stop_shelter", spots: [60, 90]),
-        StopKind(name: "stop_mushroom", spots: [30, 110]),
-        StopKind(name: "stop_farm", spots: [60, 88]),
-        StopKind(name: "stop_beach", spots: [36, 80]),
+        StopKind(name: "stop_sign", spots: [-22, 12, 52]),
+        StopKind(name: "stop_shelter", spots: [42, 78, 112]),
+        StopKind(name: "stop_mushroom", spots: [22, 70, 120]),
+        StopKind(name: "stop_farm", spots: [46, 80, 112]),
+        StopKind(name: "stop_beach", spots: [24, 60, 96]),
     ]
 }
 

@@ -43,32 +43,86 @@ enum Art {
 
     static let note: SKTexture = note(Palette.lavender)
 
-    private static var noteCache: [UIColor: SKTexture] = [:]
+    enum NoteShape: CaseIterable { case eighth, quarter, sixteenth, beamed }
+
+    /// Colours for the notes on the road (game palette plus a sky blue).
+    static let noteColors: [UIColor] = [Palette.lavender, Palette.coral, Palette.yellow, Palette.green, UIColor(hex: 0x5BA8E8)]
+
+    private static var noteCache: [String: SKTexture] = [:]
+
+    /// Point size of a note picture: the beamed pair is wider.
+    static func noteSize(_ shape: NoteShape) -> CGSize {
+        shape == .beamed ? CGSize(width: 44, height: 36) : CGSize(width: 30, height: 36)
+    }
 
     /// A note with a coloured head (the splash scene floats notes in several colours).
-    static func note(_ color: UIColor) -> SKTexture {
-        if let t = noteCache[color] { return t }
-        let t = drawn(size: CGSize(width: 30, height: 36)) { ctx in
-            let path = UIBezierPath()
-            path.move(to: CGPoint(x: 19, y: 27))
-            path.addLine(to: CGPoint(x: 19, y: 5))
-            path.addCurve(to: CGPoint(x: 27, y: 17), controlPoint1: CGPoint(x: 23, y: 7), controlPoint2: CGPoint(x: 30, y: 10))
-            path.lineWidth = 3
-            path.lineCapStyle = .round
-            path.lineJoinStyle = .round
+    static func note(_ color: UIColor, shape: NoteShape = .eighth) -> SKTexture {
+        let key = "\(color.hashValue)-\(shape)"
+        if let t = noteCache[key] { return t }
+        let t = drawn(size: noteSize(shape)) { ctx in
+            let cg = ctx.cgContext
             Palette.plum.setStroke()
-            path.stroke()
-            ctx.cgContext.saveGState()
-            ctx.cgContext.translateBy(x: 12, y: 27)
-            ctx.cgContext.rotate(by: -0.35)
-            let head = UIBezierPath(ovalIn: CGRect(x: -9, y: -6.5, width: 18, height: 13))
-            color.setFill()
-            head.fill()
-            head.lineWidth = 3
-            head.stroke()
-            ctx.cgContext.restoreGState()
+            func line(_ build: (UIBezierPath) -> Void) {
+                let p = UIBezierPath()
+                build(p)
+                p.lineWidth = 3
+                p.lineCapStyle = .round
+                p.lineJoinStyle = .round
+                p.stroke()
+            }
+            func head(at c: CGPoint) {
+                cg.saveGState()
+                cg.translateBy(x: c.x, y: c.y)
+                cg.rotate(by: -0.35)
+                let h = UIBezierPath(ovalIn: CGRect(x: -9, y: -6.5, width: 18, height: 13))
+                color.setFill()
+                h.fill()
+                h.lineWidth = 3
+                h.stroke()
+                // The white shine on the head, as in the game design.
+                UIColor.white.withAlphaComponent(0.8).setFill()
+                UIBezierPath(ovalIn: CGRect(x: -6, y: -4, width: 6, height: 3.6)).fill()
+                cg.restoreGState()
+            }
+            switch shape {
+            case .eighth, .quarter, .sixteenth:
+                line { p in
+                    p.move(to: CGPoint(x: 19, y: 27))
+                    p.addLine(to: CGPoint(x: 19, y: 5))
+                }
+                if shape != .quarter {
+                    line { p in
+                        p.move(to: CGPoint(x: 19, y: 5))
+                        p.addCurve(to: CGPoint(x: 27, y: 17), controlPoint1: CGPoint(x: 23, y: 7), controlPoint2: CGPoint(x: 30, y: 10))
+                    }
+                }
+                if shape == .sixteenth {
+                    line { p in
+                        p.move(to: CGPoint(x: 19, y: 11))
+                        p.addCurve(to: CGPoint(x: 27, y: 23), controlPoint1: CGPoint(x: 23, y: 13), controlPoint2: CGPoint(x: 30, y: 16))
+                    }
+                }
+                head(at: CGPoint(x: 12, y: 27))
+            case .beamed:
+                // Two eighth notes joined by a slanted beam.
+                line { p in
+                    p.move(to: CGPoint(x: 18, y: 27)); p.addLine(to: CGPoint(x: 18, y: 7))
+                    p.move(to: CGPoint(x: 37, y: 23)); p.addLine(to: CGPoint(x: 37, y: 3))
+                }
+                let beam = UIBezierPath()
+                beam.move(to: CGPoint(x: 18, y: 5)); beam.addLine(to: CGPoint(x: 37, y: 1))
+                beam.addLine(to: CGPoint(x: 37, y: 7)); beam.addLine(to: CGPoint(x: 18, y: 11))
+                beam.close()
+                Palette.plum.setFill()
+                beam.fill()
+                beam.lineWidth = 2
+                beam.lineJoinStyle = .round
+                beam.stroke()
+                head(at: CGPoint(x: 11, y: 27))
+                head(at: CGPoint(x: 30, y: 23))
+            }
         }
-        noteCache[color] = t
+        noteCache[key] = t
         return t
     }
 

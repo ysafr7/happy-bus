@@ -42,7 +42,7 @@ final class GameScene: SKScene {
     private var confettiTimer: CGFloat = 0
     private var riders: [String] = []
     private var leaving: (kind: String, time: CGFloat)?
-    private var exited: [(node: SKSpriteNode, targetX: CGFloat, phase: CGFloat)] = []
+    private var exited: [(node: SKSpriteNode, targetX: CGFloat, phase: CGFloat, lift: CGFloat)] = []
     private let replayButton = SKNode()
     private let reduceMotion = UIAccessibility.isReduceMotionEnabled
 
@@ -75,7 +75,7 @@ final class GameScene: SKScene {
         makeReplayButton()
 
         var startX = Level.busStartRearWheel - Bus.wheelAnchors[0].x
-        // Debug aid: `-startx 3800` puts the bus further along the route with the light already green.
+        // Debug aid: `-startx 16200` puts the bus further along the route with the light already green.
         let debugStart = CGFloat(UserDefaults.standard.double(forKey: "startx"))
         if debugStart > startX {
             startX = debugStart
@@ -193,6 +193,9 @@ final class GameScene: SKScene {
             }
         case .dock:
             if abs(Level.dockDoorX - bus.doorX) < 6, abs(bus.velocity.dx) < 14 {
+                #if DEBUG
+                print("[route] finish at \(Int(elapsed)) s, passengers \(passengerCount)")
+                #endif
                 bus.doorTarget = 1
                 Sound.shared.play("door", volume: 0.7)
                 setPhase(.exit)
@@ -208,11 +211,11 @@ final class GameScene: SKScene {
             let p = e.node
             p.alpha = min(1, p.alpha + dt * 4)
             let here = p.position.x <= e.targetX + 0.5
-            if !here { p.position.x = max(e.targetX, p.position.x - 60 * dt) }
+            if !here { p.position.x = max(e.targetX, p.position.x - 110 * dt) }
             let waving = here && sin(elapsed * 5 + e.phase) > -0.3
             p.texture = Art.texture(exitedKinds[i] + (waving ? "_wave" : "_stand"))
             let hop = here ? max(0, sin(elapsed * 4 + e.phase)) * 5 : abs(sin(elapsed * 12)) * 3
-            p.position.y = terrain.height(p.position.x) + 13 + (reduceMotion ? 0 : hop)
+            p.position.y = terrain.height(p.position.x) + 13 + e.lift + (reduceMotion ? 0 : hop)
         }
 
         if phase == .exit || phase == .done, !reduceMotion {
@@ -236,7 +239,7 @@ final class GameScene: SKScene {
     private func updateExit(_ dt: CGFloat) {
         let door = bus.doorX
         if leaving == nil, !riders.isEmpty, phaseTime > 0.5,
-           exited.last.map({ $0.node.position.x < door - 26 }) ?? true {
+           exited.last.map({ $0.node.position.x < door - 18 }) ?? true {
             let kind = riders.removeFirst()
             bus.unseat(kind)
             leaving = (kind, 0)
@@ -244,8 +247,8 @@ final class GameScene: SKScene {
         if var l = leaving {
             l.time += dt
             leaving = l
-            bus.showInDoor(l.kind, u: max(0, 1 - l.time / Level.doorClimbTime), time: elapsed)
-            if l.time > Level.doorClimbTime {
+            bus.showInDoor(l.kind, u: max(0, 1 - l.time / Level.exitClimbTime), time: elapsed)
+            if l.time > Level.exitClimbTime {
                 bus.hideInDoor()
                 leaving = nil
                 let p = Art.sprite(l.kind + "_stand", scale: Passenger.scale)
@@ -254,7 +257,12 @@ final class GameScene: SKScene {
                 p.zPosition = Z.passengers
                 p.alpha = 0
                 world.addChild(p)
-                exited.append((p, Level.finishX + 268 - CGFloat(exited.count) * 22, CGFloat.random(in: 0...6)))
+                // Up to 30 people: two rows on the platform, the back row a little higher and behind.
+                let n = exited.count
+                let back = n % 2 == 1
+                p.zPosition = Z.passengers - (back ? 1 : 0)
+                exited.append((p, Level.finishX + 290 - CGFloat(n / 2) * 18 - (back ? 9 : 0),
+                               CGFloat.random(in: 0...6), back ? 7 : 0))
                 exitedKinds.append(l.kind)
                 Sound.shared.play("ding", volume: 0.7)
             }
@@ -511,6 +519,22 @@ final class GameScene: SKScene {
             // Step up into the doorway, wave from it, then go inside and appear in a window.
             guard let kind = b.climber else { b.phase = .walking; return }
             bus.showInDoor(kind, u: min(1, b.timer / Level.doorClimbTime), time: elapsed)
+            // Meanwhile the next passenger already walks up and waits just beside the door.
+            if let node = b.stop.node, let chunkNode = node.parent, let next = node.firstPerson {
+                if next.action(forKey: "wave") != nil, let k = b.stop.waiting.first {
+                    next.removeAction(forKey: "wave")
+                    next.texture = Art.texture(k + "_stand")
+                }
+                let door = bus.doorX - chunkNode.position.x
+                let target = next.position.x < door ? door - 24 : door + 24
+                let dx = target - next.position.x
+                if abs(dx) > 1 {
+                    next.position.x += dx < 0 ? -min(-dx, Tuning.passengerWalkSpeed * dt) : min(dx, Tuning.passengerWalkSpeed * dt)
+                    next.xScale = dx < 0 ? -abs(next.xScale) : abs(next.xScale)
+                    let hop = abs(sin(elapsed * 12)) * 4
+                    next.position.y = terrain.height(next.position.x + chunkNode.position.x) + 13 + hop
+                }
+            }
             if b.timer > Level.doorClimbTime {
                 bus.hideInDoor()
                 b.climber = nil
@@ -518,13 +542,16 @@ final class GameScene: SKScene {
                 passengerBoarded(kind)
             }
         case .waiting:
-            if b.timer > 0.7 {
+            if b.timer > 0.5 {
                 b.phase = .closing; b.timer = 0
                 bus.doorTarget = 0
                 Sound.shared.play("door", volume: 0.6)
             }
         case .closing:
             if b.timer > 0.4 {
+                #if DEBUG
+                print("[stop] \(b.stop.index) done at \(Int(elapsed)) s, left \(b.stop.waiting.count), total \(passengerCount)")
+                #endif
                 b.stop.done = true
                 boarding = nil
             }
@@ -579,12 +606,20 @@ final class GameScene: SKScene {
             let chance: CGFloat = (climbing || summit) ? 0.85 : 0.35
             guard noise(Double(j) * 3.1) < chance else { continue }
             let count = 3 + Int(noise(Double(j) + 11) * 3)
+            // Each chain has its own note shape; colours run through the palette along the chain.
+            let shapes = Art.NoteShape.allCases
+            let shape = shapes[Int(noise(Double(j) * 1.7 + 3) * CGFloat(shapes.count)) % shapes.count]
+            let colorStart = Int(noise(Double(j) * 2.3 + 9) * CGFloat(Art.noteColors.count))
+            let noteSize = Art.noteSize(shape)
+            let spacing: CGFloat = shape == .beamed ? 46 : 34
             for k in 0..<count {
-                let x = start + CGFloat(k) * 34
+                let x = start + CGFloat(k) * spacing
                 let id = j * 8 + k
                 guard !collectedNotes.contains(id), !stopCenters.contains(where: { abs(x - $0) < 170 }) else { continue }
                 let arc = 10 * sin(CGFloat(k) / CGFloat(max(1, count - 1)) * .pi)
-                let n = SKSpriteNode(texture: Art.note, size: CGSize(width: 22, height: 27))
+                let color = Art.noteColors[(colorStart + k) % Art.noteColors.count]
+                let n = SKSpriteNode(texture: Art.note(color, shape: shape),
+                                     size: CGSize(width: noteSize.width * 22 / 30, height: noteSize.height * 27 / 36))
                 n.position = CGPoint(x: x - x0, y: terrain.height(x) + 64 + arc)
                 n.zPosition = Z.notes
                 n.run(.sequence([.wait(forDuration: Double(k) * 0.15),
