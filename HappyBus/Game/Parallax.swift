@@ -1,7 +1,8 @@
 import SpriteKit
 import UIKit
 
-/// Four background layers attached to the camera. Each scrolls at its own fraction of the camera speed.
+/// Background layers attached to the camera: the place's sky colour, clouds and the smiling sun (or, at night,
+/// stars and the moon), and the place's panorama. Each layer scrolls at its own fraction of the camera speed.
 final class Parallax: SKNode {
     private struct Layer {
         let tiles: [SKSpriteNode]
@@ -16,14 +17,21 @@ final class Parallax: SKNode {
     private let sunFace = Art.sprite("sun_face")
     private let reduceMotion = UIAccessibility.isReduceMotionEnabled
 
-    override init() {
+    /// The panorama: 844 × 390 pictures scaled down, every second one mirrored so the edges always meet.
+    private var land: [SKSpriteNode] = []
+    private let landScale: CGFloat = 0.85
+    private let landSpeed: CGFloat = 0.25
+    /// Height of the panorama's ground line (its road top, y 316 of 390) above the bottom of the screen.
+    private let landBase: CGFloat = 120
+    private let sky: SKSpriteNode
+    private var night: SKSpriteNode?
+
+    init(location: Location = .current) {
+        sky = SKSpriteNode(color: location.sky, size: CGSize(width: 2000, height: 500))
         super.init()
-        let spec: [(String, CGFloat, CGFloat, CGFloat)] = [
-            ("bg0_sky", 0, 0, Z.sky),
-            ("bg1_clouds", 0.08, 6, Z.clouds),
-            ("bg2_far_hills", 0.2, 0, Z.farHills),
-            ("bg3_near_hills", 0.45, 0, Z.nearHills),
-        ]
+        sky.zPosition = Z.sky - 1
+        addChild(sky)
+        let spec: [(String, CGFloat, CGFloat, CGFloat)] = location.night ? [] : [("bg1_clouds", 0.08, 6, Z.clouds)]
         for (name, speed, drift, z) in spec {
             let tiles = (0..<2).map { _ -> SKSpriteNode in
                 let s = Art.sprite(name)
@@ -34,11 +42,28 @@ final class Parallax: SKNode {
             }
             layers.append(Layer(tiles: tiles, speed: speed, drift: drift))
         }
-        sun.zPosition = Z.sky + 0.5
-        sun.setScale(0.8)
-        sun.addChild(sunRays)
-        sun.addChild(sunFace)
-        addChild(sun)
+        for k in 0..<4 {
+            let s = Art.sprite(location.land)
+            s.anchorPoint = CGPoint(x: 0.5, y: 0)
+            s.setScale(landScale)
+            if k % 2 == 1 { s.xScale = -landScale }
+            s.zPosition = Z.farHills
+            addChild(s)
+            land.append(s)
+        }
+        if location.night {
+            let n = Art.sprite("sky_\(location.id)")
+            n.anchorPoint = CGPoint(x: 0.5, y: 1)
+            n.zPosition = Z.sky + 0.5
+            addChild(n)
+            night = n
+        } else {
+            sun.zPosition = Z.sky + 0.5
+            sun.setScale(0.8)
+            sun.addChild(sunRays)
+            sun.addChild(sunFace)
+            addChild(sun)
+        }
     }
 
     required init?(coder aDecoder: NSCoder) { fatalError() }
@@ -50,6 +75,16 @@ final class Parallax: SKNode {
             sunFace.position.y = -sin(time * 2) * 2
             let blink = time.truncatingRemainder(dividingBy: 3.6) < 0.15
             sunFace.texture = Art.texture(blink ? "sun_face_blink" : "sun_face")
+        }
+        let tile = 844 * landScale
+        let landOffset = -positiveMod(cameraX * landSpeed, tile * 2)
+        for (k, s) in land.enumerated() {
+            s.position = CGPoint(x: -width / 2 + landOffset + (CGFloat(k) + 0.5) * tile,
+                                 y: landBase - 195 - (390 - 316) * landScale)
+        }
+        if let night {
+            night.position = CGPoint(x: 0, y: 195)
+            night.setScale(max(1, width / 844))
         }
         for layer in layers {
             let drift = reduceMotion ? 0 : time * layer.drift

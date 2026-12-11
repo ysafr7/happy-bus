@@ -1,12 +1,14 @@
 import SpriteKit
 
-/// The one scene of the MVP: level 1 "Колёса крутятся", a route from the start station over the hills
-/// with three stops to the finish station, plus the horn of level 2.
+/// One level: the route of the current place (Location.current) from the start station over the hills
+/// with seven stops to the finish station, plus the horn.
 /// Every frame it runs the level phases (lights → drive → dock → exit → done), reads the buttons,
 /// drives the wheels, keeps the bus upright, runs boarding at stops, collects notes, moves the camera
 /// and loads road chunks.
-final class GameScene: SKScene {
+final class GameScene: SKScene, SafeAreaScene {
     var safeInsets: UIEdgeInsets = .zero { didSet { layoutHUD() } }
+    var onReplay: (() -> Void)?
+    var onMap: (() -> Void)?
 
     private let terrain = Terrain()
     private let world = SKNode()
@@ -44,6 +46,7 @@ final class GameScene: SKScene {
     private var leaving: (kind: String, time: CGFloat)?
     private var exited: [(node: SKSpriteNode, targetX: CGFloat, phase: CGFloat, lift: CGFloat)] = []
     private let replayButton = SKNode()
+    private let mapButton = SKNode()
     private let reduceMotion = UIAccessibility.isReduceMotionEnabled
 
     /// Debug aid: launch with `-autodrive YES` to hold the gas pedal (handy in the Simulator).
@@ -55,7 +58,7 @@ final class GameScene: SKScene {
     override func didMove(to view: SKView) {
         guard !isSetUp else { return }
         isSetUp = true
-        backgroundColor = Palette.sky
+        backgroundColor = Location.current.sky
         physicsWorld.gravity = CGVector(dx: 0, dy: -9.8)
         tiles = RoadTiles()
 
@@ -68,6 +71,7 @@ final class GameScene: SKScene {
         hud.onVerse = { [weak self] in self?.honk() }
         hud.onPause = { [weak self] in self?.pauseGame() }
         hud.onResume = { [weak self] in self?.resumeGame() }
+        hud.onMap = { [weak self] in self?.goToMap() }
 
         startGate = StartGate(in: world, terrain: terrain)
         finishGate = FinishGate(in: world, terrain: terrain)
@@ -102,6 +106,8 @@ final class GameScene: SKScene {
     private func layoutHUD() {
         hud.layout(size: size, insets: safeInsets)
         replayButton.position = CGPoint(x: -size.width / 2 + size.width * 0.22, y: size.height / 2 - size.height * 0.3)
+        mapButton.position = CGPoint(x: replayButton.position.x + clamp(size.width * 0.055, 28, 48) * 2.7,
+                                     y: replayButton.position.y)
     }
 
     private func cameraTargetX(busX: CGFloat) -> CGFloat {
@@ -135,6 +141,10 @@ final class GameScene: SKScene {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         if !replayButton.isHidden, touches.contains(where: { replayButton.contains($0.location(in: cam)) }) {
             replay()
+            return
+        }
+        if !mapButton.isHidden, touches.contains(where: { mapButton.contains($0.location(in: cam)) }) {
+            goToMap()
             return
         }
         hud.touchesBegan(touches)
@@ -304,6 +314,13 @@ final class GameScene: SKScene {
         replayButton.zPosition = Z.overlay
         replayButton.isHidden = true
         cam.addChild(replayButton)
+
+        // Back to the island map: the depot on a sky-blue button.
+        let mapNode = HUD.mapButton(radius: r)
+        mapButton.addChild(mapNode)
+        mapButton.zPosition = Z.overlay
+        mapButton.isHidden = true
+        cam.addChild(mapButton)
     }
 
     private func showReplay() {
@@ -316,17 +333,29 @@ final class GameScene: SKScene {
             return u * u * ((s + 1) * u + s) + 1
         }
         replayButton.run(grow)
+        mapButton.isHidden = false
+        mapButton.setScale(0)
+        mapButton.run(.sequence([.wait(forDuration: 0.12), grow]))
         Sound.shared.play("pop", volume: 0.7)
     }
 
+    private func goToMap() {
+        Sound.shared.play("pop", volume: 0.7)
+        Music.shared.stop()
+        hud.showPause(false)
+        isPaused = false
+        onMap?()
+    }
+
     private func replay() {
-        guard let view else { return }
         Sound.shared.play("horn")
         Music.shared.stop()
+        if let onReplay { onReplay(); return }
+        guard let view else { return }
         let scene = GameScene(size: size)
         scene.scaleMode = scaleMode
         scene.safeInsets = safeInsets
-        view.presentScene(scene, transition: .fade(with: Palette.sky, duration: 0.6))
+        view.presentScene(scene, transition: .fade(with: Location.current.sky, duration: 0.6))
     }
 
     /// The finish platform: drive the door there by itself, backing up a little if it went past.
@@ -664,7 +693,7 @@ final class GameScene: SKScene {
 
         guard let tiles else { return }
         let scale = view?.contentScaleFactor ?? 2
-        if let (image, size) = SurfaceCache.shared.take(i, scale: scale) {
+        if let (image, size) = SurfaceCache.shared.take(i, scale: scale, location: Location.current.id) {
             chunk.setSurface(image, size: size)
             return
         }

@@ -12,8 +12,10 @@ let artJSON = root.appendingPathComponent("HappyBus/Resources/art.json")
 let fm = FileManager.default
 
 /// Sprites the game uses. Older drafts in Design/svg (passenger_*, prop_busstop) are skipped,
-/// and the splash rays are drawn in code (a 1200×1200 texture would be far too large).
-let skip: Set<String> = ["passenger_boy", "passenger_girl", "passenger_gran", "prop_busstop", "splash_rays"]
+/// the splash rays are drawn in code (a 1200×1200 texture would be far too large),
+/// and the sky and near hills were replaced by each place's sky colour and panorama.
+let skip: Set<String> = ["passenger_boy", "passenger_girl", "passenger_gran", "prop_busstop", "splash_rays",
+                         "bg0_sky", "bg3_near_hills"]  // the game now draws each place's sky and panorama
 
 func loadSVG(_ name: String) -> NSImage {
     guard let img = NSImage(contentsOf: svgDir.appendingPathComponent(name + ".svg")) else {

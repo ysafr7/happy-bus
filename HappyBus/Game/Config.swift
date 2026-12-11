@@ -113,13 +113,12 @@ func positiveMod(_ a: CGFloat, _ m: CGFloat) -> CGFloat {
 /// x values are world points along the road.
 enum Level {
     static let startX: CGFloat = 60           // left edge of the start station
-    static let stopKinds = ["stop_shelter", "stop_mushroom", "stop_farm", "stop_beach", "stop_sign",
-                             "stop_mushroom", "stop_shelter"]
+    /// Seven stops on every route; each place picks its own stop pictures (Location.stopKinds).
+    static let stopCount = 7
     /// Planned place of stop `i` (1...stopCount); the terrain moves it up to ±250 into the nearest dip.
     static func stopPlace(_ i: Int) -> CGFloat { startX + 900 + CGFloat(i - 1) * Tuning.stopSpacing }
     /// Left edge of the finish station: 830 points after the last stop.
-    static let finishX: CGFloat = startX + 900 + CGFloat(stopKinds.count - 1) * Tuning.stopSpacing + 830
-    static var stopCount: Int { stopKinds.count }
+    static let finishX: CGFloat = startX + 900 + CGFloat(stopCount - 1) * Tuning.stopSpacing + 830
 
     /// The bus starts under the station canopy with its rear wheel here, and can't back up past it.
     static let busStartRearWheel: CGFloat = startX + 296

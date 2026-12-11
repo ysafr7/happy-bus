@@ -10,16 +10,17 @@ A calm game for children aged 3–6. A yellow bus drives over soft hills, picks 
 
 No CocoaPods or SPM. Requires iOS 16+. Landscape only.
 
-In the simulator you can pass launch arguments (Edit Scheme → Arguments): `-autodrive YES` drives for you (gas down, let go near each stop), `-skipstops YES` together with it keeps the gas down past every stop, `-autoplay YES` presses Play on the splash screen by itself, and `-startx 16200` starts the bus just before the finish with three passengers. In Debug builds the console logs each stop and the finish time (`[stop]`, `[route]`).
+In the simulator you can pass launch arguments (Edit Scheme → Arguments): `-autodrive YES` drives for you (gas down, let go near each stop), `-skipstops YES` together with it keeps the gas down past every stop, `-autoplay YES` presses Play on the splash screen by itself, `-autoloc london` makes the map drive to a place by itself, and `-startx 16200` starts the bus just before the finish with three passengers. In Debug builds the console logs each stop and the finish time (`[stop]`, `[route]`).
 
 ## Startup
 
 1. **iOS launch screen**: a static picture of sky, logo and bus (`Support/Info.plist`, `LaunchLogo`).
 2. **Loading splash** (`SplashScene`): the loading bar is a road. The bus drives along it with the real loading progress (textures, sound, the first road pieces), stops at the bus stop, the bunny and the girl get on, and a Play button pops up. It stays at least 1.5 s.
-3. **Game** (`GameScene`): opens when Play is tapped. The route:
+3. **Island map** (`MapScene`, design "Happy Bus: карта островов"): opens when Play is tapped. Four islands with 10 places (village, London, New York, snow forest, Kyiv, Malaga, safari, Italy, France, Japan) on a ring road with bridges, starting at the bus depot. Tap a badge: the bus drives there along the roads by the shortest way, and the place's level starts. Tapping the place the bus already stands on starts it at once. The bus's place is remembered between launches. The back button returns to the splash.
+4. **Game** (`GameScene`): the route of the chosen place. Every place has its own panorama in the background (Big Ben, the Statue of Liberty at night, the Eiffel Tower, Mount Fuji…), its own sky, ground and road-edge colours, stop pictures and roadside props. The route:
    - **Start:** the bus waits under the start station canopy. The traffic light goes red, yellow, green, the barrier lifts, and the bus may go.
    - **Route:** long stretches of hills with 7 stops (shelter, mushroom, farm, beach, sign), 3 passengers at each: up to 21 passengers. With every stop taken the route lasts about 2 minutes.
-   - **Finish:** the bus drives under the chequered arch and breaks the ribbon; confetti flies. The bus drives itself to the platform, the doors open, every passenger gets off and waves. Then a replay button pops up and starts the route again.
+   - **Finish:** the bus drives under the chequered arch and breaks the ribbon; confetti flies. The bus drives itself to the platform, the doors open, every passenger gets off and waves. Then two buttons pop up: replay (the same place again) and the depot (back to the map).
 
 ## Controls
 
@@ -28,7 +29,7 @@ In the simulator you can pass launch arguments (Edit Scheme → Arguments): `-au
 | Brake | left half of the screen | slows down smoothly; once stopped, backs up slowly |
 | Gas | right half of the screen | speeds up smoothly to 240 pt/s |
 | Horn (yellow circle) | above the gas pedal | "beep-beep" |
-| Pause | top left | hold for 2 seconds; tap anywhere to resume |
+| Pause | top left | hold for 2 seconds; tap anywhere to resume, or the depot button to go back to the map |
 
 Multitouch works, so you can hold the gas and press the horn at the same time.
 
@@ -39,24 +40,28 @@ HappyBus/
   App/            AppDelegate + SceneDelegate, GameViewController (scene is 390 pt tall, width follows the screen)
   Game/
     SplashScene   loading splash: rays, hills, logo, bus as the progress bar, Play button
+    MapScene      island map: badges, the bus driving along the ring road, place picking
+    Locations     the 10 places (sky, panorama, ground, stops, props) and the map's road graph
     GameScene     main loop: level phases, driving, stop assist, boarding, notes, camera, road chunks
     Stations      start station (light, barrier), finish arch (ribbon), confetti
     Bus           chassis + 2 wheels on SKPhysicsJointPin, doors, windows, visual suspension
     Terrain       road profile (sum of sines, flat at both stations, level hollows at stops)
     RoadChunk     1024-pt road pieces: texture (drawn in the background), edgeChain physics, props
     Stop          stop types, passengers and their state
-    Parallax      4 background layers and the sun
+    Parallax      sky colour, clouds, sun (stars and moon at night), the place's mirrored panorama
     HUD           buttons and counters (no text)
     Sound         AVAudioEngine, .ambient category, the song's melody for the notes
     Art           textures from the asset catalog + sizes from art.json, the note drawn in code
   Resources/      Assets.xcassets (PNG @2x/@3x, AppIcon), art.json, Sounds/*.wav, Sounds/music_wheels.m4a
-Design/svg/       source SVGs from the design preview
+Design/svg/       source SVGs from the design preview (land_*, ground_fill_*, road_edge_*, badge_*, map_* are generated)
+Design/map/       the island map design: scenes loc_*.svg, badges, map background, map bus
 Tools/            asset and sound generators
 ```
 
 ## Rebuilding assets
 
 ```sh
+python3 Tools/make_locations.py  # Design/map → per-place panoramas, ground and edge tiles, badges, map
 swift Tools/build_assets.swift   # SVG → PNG @2x/@3x, art.json, AppIcon
 python3 Tools/make_sounds.py     # synthesized WAVs (MVP placeholders)
 # background song: AAC from the source MP3

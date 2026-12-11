@@ -6,9 +6,9 @@ struct RoadTiles {
     let asphalt: CGImage
     let grass: CGImage
 
-    init?() {
-        guard let g = Art.cgImage("ground_fill"), let a = Art.cgImage("road_asphalt"),
-              let e = Art.cgImage("road_grass_edge") else { return nil }
+    init?(location: Location = .current) {
+        guard let g = Art.cgImage(location.groundTile), let a = Art.cgImage("road_asphalt"),
+              let e = Art.cgImage(location.edgeTile) else { return nil }
         ground = g; asphalt = a; grass = e
     }
 }
@@ -59,10 +59,11 @@ final class RoadChunk {
         let slot: CGFloat = 170
         let first = Int(floor(x0 / slot)) - 1, last = Int(ceil((x0 + Self.width) / slot))
         let nearStops = terrain.stops(from: x0 - 400, to: x0 + Self.width + 400).map { terrain.stopCenter($0) }
+        let kinds = Location.current.props
         for i in first...last {
             let h = noise(Double(i))
-            let name: String
-            if h < 0.25 { name = "prop_flower" } else if h < 0.45 { name = "prop_stone" } else if h < 0.6 { name = "prop_bush" } else { continue }
+            guard h < 0.6 else { continue }
+            let name = kinds[min(kinds.count - 1, Int(h / 0.6 * CGFloat(kinds.count)))]
             let wx = CGFloat(i) * slot + noise(Double(i + 7)) * 60
             guard wx >= x0, wx < x0 + Self.width else { continue }
             // Keep the station areas clear.
@@ -147,18 +148,44 @@ final class RoadChunk {
 /// Road pictures drawn ahead of time (by the splash scene), so the game starts without drawing them.
 final class SurfaceCache {
     static let shared = SurfaceCache()
-    private var store: [Int: (CGImage, CGSize, CGFloat)] = [:]
+    private var store: [String: (CGImage, CGSize, CGFloat)] = [:]
+    private var location = ""
     private let lock = NSLock()
 
-    func put(_ index: Int, _ image: CGImage, _ size: CGSize, scale: CGFloat) {
+    func put(_ index: Int, _ image: CGImage, _ size: CGSize, scale: CGFloat, location: String) {
         lock.lock(); defer { lock.unlock() }
-        store[index] = (image, size, scale)
+        store["\(location)#\(index)"] = (image, size, scale)
     }
 
-    /// Returns and forgets the picture for `index` if it was drawn at the same scale.
-    func take(_ index: Int, scale: CGFloat) -> (CGImage, CGSize)? {
+    /// Returns and forgets the picture for `index` of `location` if it was drawn at the same scale.
+    func take(_ index: Int, scale: CGFloat, location: String) -> (CGImage, CGSize)? {
         lock.lock(); defer { lock.unlock() }
-        guard let e = store.removeValue(forKey: index), e.2 == scale else { return nil }
+        guard let e = store.removeValue(forKey: "\(location)#\(index)"), e.2 == scale else { return nil }
         return (e.0, e.1)
     }
+
+    /// Draws the first road pieces of `location` in the background, so its level starts at once.
+    /// `progress` is called on the main queue after each piece.
+    func prerender(_ location: Location, scale: CGFloat, progress: (() -> Void)? = nil) {
+        lock.lock()
+        if self.location != location.id { store.removeAll(); self.location = location.id }
+        let missing = Self.firstChunks.filter { store["\(location.id)#\($0)"] == nil }
+        lock.unlock()
+        for _ in 0..<(Self.firstChunks.count - missing.count) { DispatchQueue.main.async { progress?() } }
+        guard !missing.isEmpty, let tiles = RoadTiles(location: location) else {
+            for _ in missing { DispatchQueue.main.async { progress?() } }
+            return
+        }
+        let terrain = Terrain()
+        DispatchQueue.global(qos: .userInitiated).async {
+            for i in missing {
+                if let (image, size) = RoadChunk.renderSurface(index: i, terrain: terrain, tiles: tiles, scale: scale) {
+                    self.put(i, image, size, scale: scale, location: location.id)
+                }
+                DispatchQueue.main.async { progress?() }
+            }
+        }
+    }
+
+    static let firstChunks = Array(-2...2)
 }

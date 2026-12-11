@@ -1,4 +1,44 @@
 {
+  "badge_france" : [
+    100,
+    106
+  ],
+  "badge_italy" : [
+    100,
+    106
+  ],
+  "badge_japan" : [
+    100,
+    106
+  ],
+  "badge_kyiv" : [
+    100,
+    106
+  ],
+  "badge_london" : [
+    100,
+    106
+  ],
+  "badge_malaga" : [
+    100,
+    106
+  ],
+  "badge_new_york" : [
+    100,
+    106
+  ],
+  "badge_safari" : [
+    100,
+    106
+  ],
+  "badge_snow_forest" : [
+    100,
+    106
+  ],
+  "badge_village" : [
+    100,
+    106
+  ],
   "barrier_arm" : [
     150,
     14
@@ -19,19 +59,11 @@
     56,
     86
   ],
-  "bg0_sky" : [
-    1024,
-    390
-  ],
   "bg1_clouds" : [
     1024,
     390
   ],
   "bg2_far_hills" : [
-    1024,
-    390
-  ],
-  "bg3_near_hills" : [
     1024,
     390
   ],
@@ -175,6 +207,38 @@
     256,
     256
   ],
+  "ground_fill_france" : [
+    256,
+    256
+  ],
+  "ground_fill_italy" : [
+    256,
+    256
+  ],
+  "ground_fill_kyiv" : [
+    256,
+    256
+  ],
+  "ground_fill_london" : [
+    256,
+    256
+  ],
+  "ground_fill_malaga" : [
+    256,
+    256
+  ],
+  "ground_fill_new_york" : [
+    256,
+    256
+  ],
+  "ground_fill_safari" : [
+    256,
+    256
+  ],
+  "ground_fill_snow_forest" : [
+    256,
+    256
+  ],
   "kitten_seat" : [
     48,
     52
@@ -186,6 +250,46 @@
   "kitten_wave" : [
     56,
     86
+  ],
+  "land_france" : [
+    844,
+    390
+  ],
+  "land_italy" : [
+    844,
+    390
+  ],
+  "land_japan" : [
+    844,
+    390
+  ],
+  "land_kyiv" : [
+    844,
+    390
+  ],
+  "land_london" : [
+    844,
+    390
+  ],
+  "land_malaga" : [
+    844,
+    390
+  ],
+  "land_new_york" : [
+    844,
+    390
+  ],
+  "land_safari" : [
+    844,
+    390
+  ],
+  "land_snow_forest" : [
+    844,
+    390
+  ],
+  "land_village" : [
+    844,
+    390
   ],
   "logo_happybus" : [
     674,
@@ -202,6 +306,18 @@
   "mama_wave" : [
     56,
     86
+  ],
+  "map_bus" : [
+    320,
+    200
+  ],
+  "map_depot" : [
+    100,
+    100
+  ],
+  "map_islands" : [
+    844,
+    390
   ],
   "prop_bush" : [
     48,
@@ -231,9 +347,45 @@
     208,
     30
   ],
+  "road_edge_france" : [
+    208,
+    20
+  ],
+  "road_edge_italy" : [
+    208,
+    20
+  ],
+  "road_edge_kyiv" : [
+    208,
+    20
+  ],
+  "road_edge_london" : [
+    208,
+    20
+  ],
+  "road_edge_malaga" : [
+    208,
+    20
+  ],
+  "road_edge_new_york" : [
+    208,
+    20
+  ],
+  "road_edge_safari" : [
+    208,
+    20
+  ],
+  "road_edge_snow_forest" : [
+    208,
+    20
+  ],
   "road_grass_edge" : [
     208,
     20
+  ],
+  "sky_new_york" : [
+    844,
+    316
   ],
   "splash_near_hills" : [
     1024,

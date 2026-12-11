@@ -4,7 +4,7 @@ import UIKit
 /// Loading scene shown right after the iOS launch screen (design: "Happy Bus: заставка загрузки").
 /// The loading bar is a road: the bus drives along it with the real loading progress to a stop,
 /// the bunny and the girl get on, and a big Play button pops up. It stays at least 1.5 s.
-final class SplashScene: SKScene {
+final class SplashScene: SKScene, SafeAreaScene {
     var safeInsets: UIEdgeInsets = .zero
     var onPlay: (() -> Void)?
 
@@ -290,7 +290,7 @@ final class SplashScene: SKScene {
 
     private func startLoading() {
         let scale = view?.contentScaleFactor ?? 2
-        let chunkIndices = Array(-2...2)
+        let chunkIndices = SurfaceCache.firstChunks
         tasksTotal = 2 + chunkIndices.count
 
         // 1. All game textures into GPU memory.
@@ -304,17 +304,8 @@ final class SplashScene: SKScene {
             _ = Music.shared
             self?.tasksDone += 1
         }
-        // 3. The first road pieces, drawn in the background for the game scene.
-        guard let tiles = RoadTiles() else { tasksDone += chunkIndices.count; return }
-        let terrain = Terrain()
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            for i in chunkIndices {
-                if let (image, size) = RoadChunk.renderSurface(index: i, terrain: terrain, tiles: tiles, scale: scale) {
-                    SurfaceCache.shared.put(i, image, size, scale: scale)
-                }
-                DispatchQueue.main.async { self?.tasksDone += 1 }
-            }
-        }
+        // 3. The first road pieces of the last place played, drawn in the background for the game scene.
+        SurfaceCache.shared.prerender(.current, scale: scale) { [weak self] in self?.tasksDone += 1 }
     }
 
     override func update(_ currentTime: TimeInterval) {

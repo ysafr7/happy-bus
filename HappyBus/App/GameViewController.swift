@@ -1,13 +1,17 @@
 import SpriteKit
 import UIKit
 
-/// Hosts the SpriteKit scenes: first the splash (loading) scene, then the game.
+/// A scene that keeps its buttons clear of the notch and the home indicator.
+protocol SafeAreaScene: AnyObject {
+    var safeInsets: UIEdgeInsets { get set }
+}
+
+/// Hosts the SpriteKit scenes: the splash (loading) scene, the island map, then a place's level.
 /// Scenes are always 390 points tall; their width follows the screen's aspect ratio,
 /// so iPad simply shows less road to each side.
 final class GameViewController: UIViewController {
     private var skView: SKView { view as! SKView }
-    private var splash: SplashScene?
-    private var game: GameScene?
+    private var current: SKScene?
     private var sceneSize = CGSize.zero
     private var sceneInsets = UIEdgeInsets.zero
 
@@ -29,29 +33,43 @@ final class GameViewController: UIViewController {
         sceneInsets = UIEdgeInsets(top: insets.top * k, left: insets.left * k,
                                    bottom: insets.bottom * k, right: insets.right * k)
 
-        if let game {
-            game.safeInsets = sceneInsets
-            if game.size != sceneSize { game.size = sceneSize }
-        } else if let splash {
-            splash.safeInsets = sceneInsets
-            if splash.size != sceneSize { splash.size = sceneSize }
+        if let current {
+            (current as? SafeAreaScene)?.safeInsets = sceneInsets
+            if current.size != sceneSize { current.size = sceneSize }
         } else {
-            let s = SplashScene(size: sceneSize)
-            s.scaleMode = .aspectFill
-            s.safeInsets = sceneInsets
-            s.onPlay = { [weak self] in self?.startGame() }
-            skView.presentScene(s)
-            splash = s
+            showSplash(transition: nil)
         }
     }
 
-    private func startGame() {
+    private func present(_ scene: SKScene, transition: SKTransition?) {
+        scene.scaleMode = .aspectFill
+        (scene as? SafeAreaScene)?.safeInsets = sceneInsets
+        current = scene
+        if let transition { skView.presentScene(scene, transition: transition) } else { skView.presentScene(scene) }
+    }
+
+    private func showSplash(transition: SKTransition?) {
+        let s = SplashScene(size: sceneSize)
+        s.onPlay = { [weak self] in self?.showMap() }
+        present(s, transition: transition)
+    }
+
+    private func showMap() {
+        Music.shared.stop()
+        let m = MapScene(size: sceneSize)
+        m.onPick = { [weak self] loc in self?.startGame(loc) }
+        m.onBack = { [weak self] in self?.showSplash(transition: .fade(with: Palette.sky, duration: 0.5)) }
+        present(m, transition: .fade(with: Palette.sky, duration: 0.5))
+    }
+
+    private func startGame(_ location: Location) {
+        Music.shared.stop()
+        Location.current = location
+        UserDefaults.standard.set(location.id, forKey: "location")
         let g = GameScene(size: sceneSize)
-        g.scaleMode = .aspectFill
-        g.safeInsets = sceneInsets
-        game = g
-        skView.presentScene(g, transition: .fade(with: Palette.sky, duration: 0.6))
-        splash = nil
+        g.onReplay = { [weak self] in self?.startGame(location) }
+        g.onMap = { [weak self] in self?.showMap() }
+        present(g, transition: .fade(with: location.sky, duration: 0.6))
     }
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }

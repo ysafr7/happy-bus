@@ -10,6 +10,7 @@ final class HUD: SKNode {
     var onVerse: (() -> Void)?
     var onPause: (() -> Void)?
     var onResume: (() -> Void)?
+    var onMap: (() -> Void)?
 
     private(set) var gasHeld = false
     private(set) var brakeHeld = false
@@ -98,7 +99,11 @@ final class HUD: SKNode {
         for t in touches {
             let p = t.location(in: self)
             if isShowingPause {
-                onResume?()
+                if let m = overlay.childNode(withName: "map"), hypot(p.x - m.position.x, p.y - m.position.y) < 40 {
+                    onMap?()
+                } else {
+                    onResume?()
+                }
                 continue
             }
             let role: Role
@@ -262,6 +267,29 @@ final class HUD: SKNode {
         tri.zPosition = 1
         button.addChild(tri)
         node.addChild(button)
+        let map = mapButton(radius: 30)
+        map.name = "map"
+        map.position = CGPoint(x: 0, y: -112)
+        map.zPosition = 1
+        node.addChild(map)
+        return node
+    }
+
+    /// Round sky-blue button with the bus depot: back to the island map.
+    static func mapButton(radius r: CGFloat) -> SKNode {
+        let node = SKNode()
+        let shadow = SKShapeNode(circleOfRadius: r)
+        shadow.fillColor = Palette.plum
+        shadow.strokeColor = .clear
+        shadow.position.y = -6
+        let circle = SKShapeNode(circleOfRadius: r)
+        circle.fillColor = Palette.sky
+        circle.strokeColor = Palette.plum
+        circle.lineWidth = 5
+        let depot = Art.sprite("map_depot")
+        depot.size = CGSize(width: r * 1.5, height: r * 1.5)
+        depot.position.y = r * 0.08
+        for n in [shadow, circle, depot] { node.addChild(n) }
         return node
     }
 
@@ -276,7 +304,7 @@ final class HUD: SKNode {
         return l
     }
 
-    private static let roundedFontName: String = {
+    static let roundedFontName: String = {
         let base = UIFont.systemFont(ofSize: 22, weight: .black)
         if let d = base.fontDescriptor.withDesign(.rounded) { return UIFont(descriptor: d, size: 22).fontName }
         return base.fontName
