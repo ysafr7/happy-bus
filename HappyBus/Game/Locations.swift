@@ -1,55 +1,80 @@
 import SpriteKit
 import UIKit
 
-/// The ten places on the island map (design: "Happy Bus: карта островов").
-/// Every place plays the same route (start → 7 stops → finish) with its own panorama, sky, ground and stops.
+/// One big thing by the road (an elephant, a red double-decker, a palm…), from the design's roadside slots.
+struct Roadside {
+    let name: String
+    let scale: CGFloat
+    let flipped: Bool
+    /// The point that stands on the ground, in the picture's points from its top left (the design's ax, ay).
+    let foot: CGPoint
+}
+
+/// The ten places on the island map (design: "Happy Bus: карта островов"), with the level art of
+/// "Happy Bus: уровни по локациям". Every place plays the same route (start → 7 stops → finish)
+/// with its own stations, stops, roadside objects, ground and background.
 struct Location {
     let id: String
     let name: String
     /// Centre of the badge on the map, in the design's 844 × 390 picture (y down).
     let mapPos: CGPoint
     let sky: UIColor
-    let night: Bool
+    /// Colour of the earth under the road (plain fill outside the green places).
+    let ground: UIColor
+    /// The three stop pictures, used in turn by the 7 stops.
     let stopKinds: [String]
-    /// Small things by the road, picked by noise.
-    let props: [String]
-    /// Whether the ground and road-edge tiles have their own colour (otherwise the green village tiles).
-    let ownGround: Bool
+    /// The design's 5 roadside slots, repeated along the route; nil leaves a slot empty.
+    let roadside: [Roadside?]
 
-    var groundTile: String { ownGround ? "ground_fill_\(id)" : "ground_fill" }
-    var edgeTile: String { ownGround ? "road_edge_\(id)" : "road_grass_edge" }
-    var land: String { "land_\(id)" }
+    /// Village and Japan have the grass tiles under the road and the grass edge along it.
+    var green: Bool { id == "village" || id == "japan" }
+    /// The village keeps the hills and clouds; every other place has its wide panorama.
+    var panorama: String? { id == "village" ? nil : "bd_\(id)" }
+    /// A tiled picture for the earth instead of the plain colour.
+    var groundTile: String? { green ? "ground_fill" : (id == "kyiv" ? "cobble_kyiv" : nil) }
+    var stationStart: String { "station_start_\(id)" }
+    var stationFinish: String { "station_finish_\(id)" }
     var badge: String { "badge_\(id)" }
 
-    private static let city = ["stop_shelter", "stop_sign", "stop_shelter", "stop_mushroom", "stop_sign", "stop_shelter", "stop_sign"]
-    private static let green = ["prop_flower", "prop_stone", "prop_bush"]
+    private static func r(_ name: String, _ scale: CGFloat = 1, flip: Bool = false) -> Roadside {
+        let feet: [String: CGPoint] = [
+            "safari_baobab": CGPoint(x: 60, y: 140), "safari_elephant": CGPoint(x: 58, y: 82),
+            "safari_lion": CGPoint(x: 56, y: 74), "safari_giraffe": CGPoint(x: 34, y: 134),
+            "london_double_decker": CGPoint(x: 53, y: 64), "ny_taxi": CGPoint(x: 46, y: 58),
+            "snow_snowman": CGPoint(x: 43, y: 115), "malaga_umbrella": CGPoint(x: 35, y: 40),
+            "malaga_palm": CGPoint(x: 44, y: 126), "kyiv_chestnut": CGPoint(x: 42, y: 103),
+        ]
+        return Roadside(name: name, scale: scale, flipped: flip, foot: feet[name] ?? .zero)
+    }
 
     static let all: [Location] = [
-        Location(id: "village", name: "Деревня", mapPos: CGPoint(x: 96, y: 272), sky: UIColor(hex: 0x8FD3F4), night: false,
-                 stopKinds: ["stop_shelter", "stop_mushroom", "stop_farm", "stop_beach", "stop_sign", "stop_mushroom", "stop_shelter"],
-                 props: green, ownGround: false),
-        Location(id: "london", name: "Лондон", mapPos: CGPoint(x: 176, y: 128), sky: UIColor(hex: 0xBFE1F5), night: false,
-                 stopKinds: city, props: green, ownGround: true),
-        Location(id: "new_york", name: "Нью-Йорк", mapPos: CGPoint(x: 268, y: 262), sky: UIColor(hex: 0x2B2350), night: true,
-                 stopKinds: city, props: ["prop_stone", "prop_bush"], ownGround: true),
-        Location(id: "snow_forest", name: "Снежный лес", mapPos: CGPoint(x: 430, y: 92), sky: UIColor(hex: 0xCFE8F7), night: false,
-                 stopKinds: ["stop_sign", "stop_mushroom", "stop_shelter", "stop_mushroom", "stop_sign", "stop_shelter", "stop_mushroom"],
-                 props: ["prop_stone", "prop_bush"], ownGround: true),
-        Location(id: "kyiv", name: "Киев", mapPos: CGPoint(x: 540, y: 100), sky: UIColor(hex: 0xBFE3F7), night: false,
-                 stopKinds: city, props: green, ownGround: true),
-        Location(id: "malaga", name: "Малага", mapPos: CGPoint(x: 430, y: 296), sky: UIColor(hex: 0x8FD3F4), night: false,
-                 stopKinds: ["stop_beach", "stop_shelter", "stop_beach", "stop_sign", "stop_beach", "stop_shelter", "stop_beach"],
-                 props: ["prop_stone", "prop_flower"], ownGround: true),
-        Location(id: "safari", name: "Сафари", mapPos: CGPoint(x: 540, y: 292), sky: UIColor(hex: 0xFFE1A8), night: false,
-                 stopKinds: ["stop_sign", "stop_farm", "stop_sign", "stop_mushroom", "stop_sign", "stop_farm", "stop_sign"],
-                 props: ["prop_stone", "prop_bush"], ownGround: true),
-        Location(id: "italy", name: "Италия", mapPos: CGPoint(x: 680, y: 160), sky: UIColor(hex: 0xFFE2B0), night: false,
-                 stopKinds: city, props: green, ownGround: true),
-        Location(id: "france", name: "Франция", mapPos: CGPoint(x: 782, y: 118), sky: UIColor(hex: 0xBFE3F7), night: false,
-                 stopKinds: city, props: green, ownGround: true),
-        Location(id: "japan", name: "Япония", mapPos: CGPoint(x: 742, y: 286), sky: UIColor(hex: 0xCDEBFA), night: false,
-                 stopKinds: ["stop_shelter", "stop_mushroom", "stop_sign", "stop_shelter", "stop_mushroom", "stop_sign", "stop_shelter"],
-                 props: green, ownGround: false),
+        Location(id: "village", name: "Деревня", mapPos: CGPoint(x: 96, y: 272), sky: UIColor(hex: 0x8FD3F4),
+                 ground: UIColor(hex: 0x6CC24A), stopKinds: ["stop_shelter", "stop_mushroom", "stop_farm"], roadside: []),
+        Location(id: "london", name: "Лондон", mapPos: CGPoint(x: 176, y: 128), sky: UIColor(hex: 0xBFE1F5),
+                 ground: UIColor(hex: 0xB9B3CC), stopKinds: ["stop_london_shelter", "stop_london_phone", "stop_london_postbox"],
+                 roadside: [nil, r("london_double_decker"), nil, nil, r("london_double_decker", flip: true)]),
+        Location(id: "new_york", name: "Нью-Йорк", mapPos: CGPoint(x: 268, y: 262), sky: UIColor(hex: 0x2B2350),
+                 ground: UIColor(hex: 0x4A3F6B), stopKinds: ["stop_ny_subway", "stop_ny_hydrant", "stop_ny_hotdog"],
+                 roadside: [nil, r("ny_taxi"), nil, r("ny_taxi", flip: true), nil]),
+        Location(id: "snow_forest", name: "Снежный лес", mapPos: CGPoint(x: 430, y: 92), sky: UIColor(hex: 0xCFE8F7),
+                 ground: UIColor(hex: 0xFFFFFF), stopKinds: ["stop_snow_hut", "stop_snow_sled", "stop_snow_igloo"],
+                 roadside: [nil, nil, r("snow_snowman", 0.9), nil, nil]),
+        Location(id: "kyiv", name: "Киев", mapPos: CGPoint(x: 540, y: 100), sky: UIColor(hex: 0xBFE3F7),
+                 ground: UIColor(hex: 0xBDB2A2), stopKinds: ["stop_kyiv_shelter", "stop_kyiv_kvas", "stop_kyiv_chestnut"],
+                 roadside: [nil, r("kyiv_chestnut"), nil, nil, r("kyiv_chestnut")]),
+        Location(id: "malaga", name: "Малага", mapPos: CGPoint(x: 430, y: 296), sky: UIColor(hex: 0x8FD3F4),
+                 ground: UIColor(hex: 0xF2D9A6), stopKinds: ["stop_malaga_tiles", "stop_malaga_chiringuito", "stop_malaga_umbrella"],
+                 roadside: [r("malaga_palm", 0.9), r("malaga_umbrella"), nil, r("malaga_palm", 0.8), r("malaga_umbrella")]),
+        Location(id: "safari", name: "Сафари", mapPos: CGPoint(x: 540, y: 292), sky: UIColor(hex: 0xFFE1A8),
+                 ground: UIColor(hex: 0xE9C46A), stopKinds: ["stop_safari_hut", "stop_safari_giraffe_sign", "stop_safari_tent"],
+                 roadside: [r("safari_lion", 0.85), r("safari_baobab"), r("safari_giraffe"), r("safari_elephant", flip: true),
+                            r("safari_baobab", 0.9)]),
+        Location(id: "italy", name: "Италия", mapPos: CGPoint(x: 680, y: 160), sky: UIColor(hex: 0xFFE2B0),
+                 ground: UIColor(hex: 0xD9C9A3), stopKinds: ["stop_italy_loggia", "stop_italy_vespa", "stop_italy_gelato"], roadside: []),
+        Location(id: "france", name: "Франция", mapPos: CGPoint(x: 782, y: 118), sky: UIColor(hex: 0xBFE3F7),
+                 ground: UIColor(hex: 0xC9C2E8), stopKinds: ["stop_france_metro", "stop_france_morris", "stop_france_bakery"], roadside: []),
+        Location(id: "japan", name: "Япония", mapPos: CGPoint(x: 742, y: 286), sky: UIColor(hex: 0xCDEBFA),
+                 ground: UIColor(hex: 0x6CC24A), stopKinds: ["stop_japan_shelter", "stop_japan_lantern", "stop_japan_torii"], roadside: []),
     ]
 
     static func named(_ id: String) -> Location? { all.first { $0.id == id } }

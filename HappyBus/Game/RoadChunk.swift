@@ -1,15 +1,22 @@
 import SpriteKit
 
-/// The three road textures, loaded once so chunks can be drawn on a background queue.
+/// The road textures of a place, loaded once so chunks can be drawn on a background queue.
+/// Green places: grass tiles under the road and a grass edge. Others: earth in a plain colour
+/// (Kyiv: cobbles) up to just above the road, with an ink line on top (design "уровни по локациям").
 struct RoadTiles {
-    let ground: CGImage
+    let ground: CGImage?
+    let groundSize: CGFloat
+    let groundColor: CGColor
     let asphalt: CGImage
-    let grass: CGImage
+    let grass: CGImage?
 
     init?(location: Location = .current) {
-        guard let g = Art.cgImage(location.groundTile), let a = Art.cgImage("road_asphalt"),
-              let e = Art.cgImage(location.edgeTile) else { return nil }
-        ground = g; asphalt = a; grass = e
+        guard let a = Art.cgImage("road_asphalt") else { return nil }
+        asphalt = a
+        ground = location.groundTile.flatMap { Art.cgImage($0) }
+        groundSize = location.groundTile.map { Art.size($0).width } ?? 256
+        groundColor = location.ground.cgColor
+        grass = location.green ? Art.cgImage("road_grass_edge") : nil
     }
 }
 
@@ -53,22 +60,56 @@ final class RoadChunk {
         node.addChild(edge)
     }
 
-    // MARK: Props: stones, flowers, bushes on the road's top edge
+    // MARK: Props: stones, flowers, bushes on the road's top edge, and the big roadside objects
+
+    /// World x of the roadside slots: two in each gap between stops and one after the last stop.
+    /// Slot k shows the place's roadside entry k mod 5, like the design's five slots.
+    static let roadsideSlots: [CGFloat] = {
+        var xs: [CGFloat] = []
+        for i in 1..<Level.stopCount {
+            xs.append(Level.stopPlace(i) + Tuning.stopSpacing / 3)
+            xs.append(Level.stopPlace(i) + Tuning.stopSpacing * 2 / 3)
+        }
+        xs.append((Level.stopPlace(Level.stopCount) + Level.finishX) / 2)
+        return xs
+    }()
 
     private func addProps(_ terrain: Terrain) {
+        let loc = Location.current
+        var bigOnes: [CGFloat] = []
+        if !loc.roadside.isEmpty {
+            for (k, wx) in Self.roadsideSlots.enumerated() {
+                guard let item = loc.roadside[k % loc.roadside.count] else { continue }
+                bigOnes.append(wx)
+                guard wx >= x0, wx < x0 + Self.width else { continue }
+                let size = Art.size(item.name)
+                let half = size.width * item.scale / 2
+                let s = Art.sprite(item.name, scale: item.scale)
+                s.anchorPoint = CGPoint(x: item.foot.x / size.width, y: 1 - item.foot.y / size.height)
+                if item.flipped { s.xScale = -s.xScale }
+                let top = max(terrain.height(wx - half), terrain.height(wx), terrain.height(wx + half))
+                s.position = CGPoint(x: wx - x0, y: top + 12)
+                s.zPosition = Z.stops + 1
+                node.addChild(s)
+            }
+        }
+
         let slot: CGFloat = 170
         let first = Int(floor(x0 / slot)) - 1, last = Int(ceil((x0 + Self.width) / slot))
         let nearStops = terrain.stops(from: x0 - 400, to: x0 + Self.width + 400).map { terrain.stopCenter($0) }
-        let kinds = Location.current.props
+        let village = loc.id == "village"
         for i in first...last {
+            // The design's mix: flowers and bushes only in the village, stones everywhere.
             let h = noise(Double(i))
-            guard h < 0.6 else { continue }
-            let name = kinds[min(kinds.count - 1, Int(h / 0.6 * CGFloat(kinds.count)))]
+            let name: String
+            if h < 0.25, village { name = "prop_flower" } else if h >= 0.25, h < 0.45 { name = "prop_stone" }
+            else if h >= 0.45, h < 0.6, village { name = "prop_bush" } else { continue }
             let wx = CGFloat(i) * slot + noise(Double(i + 7)) * 60
             guard wx >= x0, wx < x0 + Self.width else { continue }
-            // Keep the station areas clear.
+            // Keep the station areas, the stops and the big objects clear.
             guard wx > Level.startX + 680, wx < Level.finishX - 60 else { continue }
             if nearStops.contains(where: { abs(wx - $0) < 120 }) { continue }
+            if bigOnes.contains(where: { abs(wx - $0) < 90 }) { continue }
             let s = Art.sprite(name)
             s.anchorPoint = CGPoint(x: 0.5, y: 0)
             s.position = CGPoint(x: wx - x0, y: terrain.height(wx) + 13)
@@ -103,21 +144,47 @@ final class RoadChunk {
         ctx.scaleBy(x: scale, y: scale)
         ctx.interpolationQuality = .high
 
-        // Ground: the tiled earth pattern under the road. Chunks start at multiples of 256, so the tiling is seamless.
-        let ground = CGMutablePath()
-        ground.move(to: .zero)
-        x = 0
-        while x <= w { ground.addLine(to: CGPoint(x: x, y: terrain.height(x0 + x) - 14)); x += 4 }
-        ground.addLine(to: CGPoint(x: w, y: 0))
-        ground.closeSubpath()
-        ctx.saveGState()
-        ctx.addPath(ground)
-        ctx.clip()
-        ctx.draw(tiles.ground, in: CGRect(x: 0, y: 0, width: 256, height: 256), byTiling: true)
-        ctx.restoreGState()
-
-        // Grass edge, then asphalt: thin sheared strips that follow the curve.
-        drawStrip(ctx, tiles.grass, x0: x0, width: w, terrain: terrain, bottom: 12, height: 20)
+        func groundPath(top: CGFloat) -> CGMutablePath {
+            let p = CGMutablePath()
+            p.move(to: .zero)
+            var x: CGFloat = 0
+            while x <= w { p.addLine(to: CGPoint(x: x, y: terrain.height(x0 + x) + top)); x += 4 }
+            p.addLine(to: CGPoint(x: w, y: 0))
+            p.closeSubpath()
+            return p
+        }
+        // Chunks start at multiples of 1024, so tiles of 256 or 128 points repeat without a seam.
+        if let grass = tiles.grass {
+            // Green places: the grass pattern under the road, then the grass edge.
+            ctx.saveGState()
+            ctx.addPath(groundPath(top: -14))
+            ctx.clip()
+            if let g = tiles.ground {
+                ctx.draw(g, in: CGRect(x: 0, y: 0, width: tiles.groundSize, height: tiles.groundSize), byTiling: true)
+            }
+            ctx.restoreGState()
+            drawStrip(ctx, grass, x0: x0, width: w, terrain: terrain, bottom: 12, height: 20)
+        } else {
+            // Other places: earth up to 20 points above the road centre, with an ink line on top.
+            ctx.saveGState()
+            ctx.addPath(groundPath(top: 20))
+            ctx.clip()
+            if let g = tiles.ground {
+                ctx.draw(g, in: CGRect(x: 0, y: 0, width: tiles.groundSize, height: tiles.groundSize), byTiling: true)
+            } else {
+                ctx.setFillColor(tiles.groundColor)
+                ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+            }
+            ctx.restoreGState()
+            let line = CGMutablePath()
+            var x: CGFloat = 0
+            line.move(to: CGPoint(x: 0, y: terrain.height(x0) + 20))
+            while x <= w { x += 4; line.addLine(to: CGPoint(x: x, y: terrain.height(x0 + x) + 20)) }
+            ctx.addPath(line)
+            ctx.setStrokeColor(Palette.plum.cgColor)
+            ctx.setLineWidth(3)
+            ctx.strokePath()
+        }
         drawStrip(ctx, tiles.asphalt, x0: x0, width: w, terrain: terrain, bottom: -15, height: 30)
 
         guard let image = ctx.makeImage() else { return nil }

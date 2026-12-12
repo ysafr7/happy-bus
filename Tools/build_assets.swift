@@ -12,10 +12,10 @@ let artJSON = root.appendingPathComponent("HappyBus/Resources/art.json")
 let fm = FileManager.default
 
 /// Sprites the game uses. Older drafts in Design/svg (passenger_*, prop_busstop) are skipped,
-/// the splash rays are drawn in code (a 1200×1200 texture would be far too large),
-/// and the sky and near hills were replaced by each place's sky colour and panorama.
+/// and the splash rays and the sun are drawn in code (a 1200×1200 texture would be far too large).
+/// The wide panoramas bd_* (2244 points) get only an @2x image: @3x would take 31 MB of texture memory.
 let skip: Set<String> = ["passenger_boy", "passenger_girl", "passenger_gran", "prop_busstop", "splash_rays",
-                         "bg0_sky", "bg3_near_hills"]  // the game now draws each place's sky and panorama
+                         "sun_face", "sun_face_blink", "sun_rays"]  // the sun is now a plain circle drawn in code
 
 func loadSVG(_ name: String) -> NSImage {
     guard let img = NSImage(contentsOf: svgDir.appendingPathComponent(name + ".svg")) else {
@@ -66,7 +66,7 @@ for name in names {
     try? fm.removeItem(at: set)
     try! fm.createDirectory(at: set, withIntermediateDirectories: true)
     var images: [[String: String]] = [["idiom": "universal", "scale": "1x"]]
-    for scale in [2, 3] {
+    for scale in name.hasPrefix("bd_") ? [2] : [2, 3] {
         let rep = bitmap(width: w * scale, height: h * scale, alpha: true)
         render(rep) { img.draw(in: NSRect(x: 0, y: 0, width: w * scale, height: h * scale)) }
         let file = "\(name)@\(scale)x.png"

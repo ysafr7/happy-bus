@@ -93,6 +93,7 @@ final class GameScene: SKScene, SafeAreaScene {
         updateChunks(synchronous: true)
         bus.spawn(in: world, physics: physicsWorld, x: startX, terrain: terrain)
         layoutHUD()
+        updateParallaxRange()
         parallax.update(cameraX: cam.position.x, time: 0, width: size.width)
         _ = Sound.shared
     }
@@ -101,6 +102,13 @@ final class GameScene: SKScene, SafeAreaScene {
         super.didChangeSize(oldSize)
         layoutHUD()
         cam.position.y = size.height / 2
+        updateParallaxRange()
+    }
+
+    /// The panorama slides across once between the camera at the start station and at the finish.
+    private func updateParallaxRange() {
+        let first = cameraTargetX(busX: Level.busStartRearWheel - Bus.wheelAnchors[0].x)
+        parallax.cameraRange = first...max(first + 1, Level.worldRight - size.width / 2)
     }
 
     private func layoutHUD() {

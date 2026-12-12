@@ -17,9 +17,9 @@ In the simulator you can pass launch arguments (Edit Scheme → Arguments): `-au
 1. **iOS launch screen**: a static picture of sky, logo and bus (`Support/Info.plist`, `LaunchLogo`).
 2. **Loading splash** (`SplashScene`): the loading bar is a road. The bus drives along it with the real loading progress (textures, sound, the first road pieces), stops at the bus stop, the bunny and the girl get on, and a Play button pops up. It stays at least 1.5 s.
 3. **Island map** (`MapScene`, design "Happy Bus: карта островов"): opens when Play is tapped. Four islands with 10 places (village, London, New York, snow forest, Kyiv, Malaga, safari, Italy, France, Japan) on a ring road with bridges, starting at the bus depot. Tap a badge: the bus drives there along the roads by the shortest way, and the place's level starts. Tapping the place the bus already stands on starts it at once. The bus's place is remembered between launches. The back button returns to the splash.
-4. **Game** (`GameScene`): the route of the chosen place. Every place has its own panorama in the background (Big Ben, the Statue of Liberty at night, the Eiffel Tower, Mount Fuji…), its own sky, ground and road-edge colours, stop pictures and roadside props. The route:
+4. **Game** (`GameScene`): the route of the chosen place. Every place has its own start and finish stations, three kinds of stops (a red phone box in London, an igloo in the snow forest, a gelato stand in Italy…), big roadside objects (safari animals, a double-decker, a yellow taxi, palms, a snowman, chestnut trees) and its earth colour (cobbles in Kyiv), from the design "Happy Bus: уровни по локациям". The village keeps its hills, clouds and a plain round sun; every other place has a wide panorama with its landmarks (Big Ben, the Statue of Liberty at night, the Eiffel Tower, Mount Fuji…) that slides by once over the whole route. The route:
    - **Start:** the bus waits under the start station canopy. The traffic light goes red, yellow, green, the barrier lifts, and the bus may go.
-   - **Route:** long stretches of hills with 7 stops (shelter, mushroom, farm, beach, sign), 3 passengers at each: up to 21 passengers. With every stop taken the route lasts about 2 minutes.
+   - **Route:** long stretches of hills with 7 stops (the place's three stop kinds in turn), 3 passengers at each: up to 21 passengers. With every stop taken the route lasts about 2 minutes.
    - **Finish:** the bus drives under the chequered arch and breaks the ribbon; confetti flies. The bus drives itself to the platform, the doors open, every passenger gets off and waves. Then two buttons pop up: replay (the same place again) and the depot (back to the map).
 
 ## Controls
@@ -41,27 +41,27 @@ HappyBus/
   Game/
     SplashScene   loading splash: rays, hills, logo, bus as the progress bar, Play button
     MapScene      island map: badges, the bus driving along the ring road, place picking
-    Locations     the 10 places (sky, panorama, ground, stops, props) and the map's road graph
+    Locations     the 10 places (sky, panorama, ground, stations, stops, roadside objects) and the map's road graph
     GameScene     main loop: level phases, driving, stop assist, boarding, notes, camera, road chunks
     Stations      start station (light, barrier), finish arch (ribbon), confetti
     Bus           chassis + 2 wheels on SKPhysicsJointPin, doors, windows, visual suspension
     Terrain       road profile (sum of sines, flat at both stations, level hollows at stops)
     RoadChunk     1024-pt road pieces: texture (drawn in the background), edgeChain physics, props
     Stop          stop types, passengers and their state
-    Parallax      sky colour, clouds, sun (stars and moon at night), the place's mirrored panorama
+    Parallax      village: sky, round sun, clouds, hills; other places: sky, earth and the sliding panorama
     HUD           buttons and counters (no text)
     Sound         AVAudioEngine, .ambient category, the song's melody for the notes
     Art           textures from the asset catalog + sizes from art.json, the note drawn in code
   Resources/      Assets.xcassets (PNG @2x/@3x, AppIcon), art.json, Sounds/*.wav, Sounds/music_wheels.m4a
-Design/svg/       source SVGs from the design preview (land_*, ground_fill_*, road_edge_*, badge_*, map_* are generated)
-Design/map/       the island map design: scenes loc_*.svg, badges, map background, map bus
+Design/svg/       source SVGs from the design previews (badge_* and map_* are copied from Design/map)
+Design/map/       the island map design: badges, map background, map bus, depot
 Tools/            asset and sound generators
 ```
 
 ## Rebuilding assets
 
 ```sh
-python3 Tools/make_locations.py  # Design/map → per-place panoramas, ground and edge tiles, badges, map
+python3 Tools/make_locations.py  # Design/map → badges and map pieces in Design/svg
 swift Tools/build_assets.swift   # SVG → PNG @2x/@3x, art.json, AppIcon
 python3 Tools/make_sounds.py     # synthesized WAVs (MVP placeholders)
 # background song: AAC from the source MP3

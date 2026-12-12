@@ -1,16 +1,45 @@
 import SpriteKit
 
-/// The five stop pictures and the three spots where passengers wait (x from the stop's left edge).
+/// The stop pictures and the three spots where passengers wait (x from the stop's left edge).
+/// The first two spots are the design's ("Happy Bus: уровни по локациям"); the third person stands
+/// 30 points right of the second, so every stop still has 3 passengers (21 on the route).
 struct StopKind {
     let name: String
     let spots: [CGFloat]
 
     static let all: [StopKind] = [
-        StopKind(name: "stop_sign", spots: [-22, 12, 52]),
-        StopKind(name: "stop_shelter", spots: [42, 78, 112]),
-        StopKind(name: "stop_mushroom", spots: [22, 70, 120]),
-        StopKind(name: "stop_farm", spots: [46, 80, 112]),
-        StopKind(name: "stop_beach", spots: [24, 60, 96]),
+        StopKind(name: "stop_london_shelter", spots: [70, 100, 130]),
+        StopKind(name: "stop_london_phone", spots: [44, 108, 138]),
+        StopKind(name: "stop_london_postbox", spots: [64, 82, 112]),
+        StopKind(name: "stop_ny_subway", spots: [50, 100, 130]),
+        StopKind(name: "stop_ny_hydrant", spots: [60, 76, 106]),
+        StopKind(name: "stop_ny_hotdog", spots: [36, 132, 162]),
+        StopKind(name: "stop_snow_hut", spots: [56, 96, 126]),
+        StopKind(name: "stop_snow_sled", spots: [52, 92, 122]),
+        StopKind(name: "stop_snow_igloo", spots: [36, 128, 158]),
+        StopKind(name: "stop_malaga_tiles", spots: [50, 100, 130]),
+        StopKind(name: "stop_malaga_chiringuito", spots: [34, 150, 180]),
+        StopKind(name: "stop_malaga_umbrella", spots: [70, 92, 122]),
+        StopKind(name: "stop_italy_loggia", spots: [56, 96, 126]),
+        StopKind(name: "stop_italy_vespa", spots: [40, 56, 86]),
+        StopKind(name: "stop_italy_gelato", spots: [108, 128, 158]),
+        StopKind(name: "stop_france_metro", spots: [56, 96, 126]),
+        StopKind(name: "stop_france_morris", spots: [80, 118, 148]),
+        StopKind(name: "stop_france_bakery", spots: [30, 134, 164]),
+        StopKind(name: "stop_kyiv_shelter", spots: [52, 98, 128]),
+        StopKind(name: "stop_kyiv_kvas", spots: [26, 44, 74]),
+        StopKind(name: "stop_kyiv_chestnut", spots: [24, 100, 130]),
+        StopKind(name: "stop_safari_hut", spots: [52, 98, 128]),
+        StopKind(name: "stop_safari_giraffe_sign", spots: [52, 108, 138]),
+        StopKind(name: "stop_safari_tent", spots: [92, 112, 142]),
+        StopKind(name: "stop_japan_shelter", spots: [56, 96, 126]),
+        StopKind(name: "stop_japan_lantern", spots: [62, 80, 110]),
+        StopKind(name: "stop_japan_torii", spots: [52, 88, 118]),
+        StopKind(name: "stop_sign", spots: [48, 74, 104]),
+        StopKind(name: "stop_beach", spots: [36, 80, 110]),
+        StopKind(name: "stop_shelter", spots: [60, 90, 120]),
+        StopKind(name: "stop_mushroom", spots: [30, 110, 140]),
+        StopKind(name: "stop_farm", spots: [60, 88, 118]),
     ]
 }
 

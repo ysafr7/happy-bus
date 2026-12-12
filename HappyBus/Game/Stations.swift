@@ -12,7 +12,7 @@ final class StartGate {
         let x = Level.startX
         let h = terrain.height(x)
 
-        let station = Art.sprite("station_start")
+        let station = Art.sprite(Location.current.stationStart)
         station.anchorPoint = .zero
         station.position = CGPoint(x: x, y: h + 6)
         station.zPosition = Z.stops
@@ -63,7 +63,7 @@ final class FinishGate {
     init(in world: SKNode, terrain: Terrain) {
         groundY = terrain.height(Level.finishX)
 
-        let station = Art.sprite("station_finish")
+        let station = Art.sprite(Location.current.stationFinish)
         station.anchorPoint = .zero
         station.position = CGPoint(x: Level.finishX, y: groundY + 6)
         station.zPosition = Z.stops

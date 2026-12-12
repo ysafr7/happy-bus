@@ -47,6 +47,46 @@
     32,
     72
   ],
+  "bd_france" : [
+    2244,
+    390
+  ],
+  "bd_italy" : [
+    2244,
+    390
+  ],
+  "bd_japan" : [
+    2244,
+    390
+  ],
+  "bd_kyiv" : [
+    2244,
+    390
+  ],
+  "bd_london" : [
+    2244,
+    390
+  ],
+  "bd_malaga" : [
+    2244,
+    390
+  ],
+  "bd_new_york" : [
+    2244,
+    390
+  ],
+  "bd_safari" : [
+    2244,
+    390
+  ],
+  "bd_snow_forest" : [
+    2244,
+    390
+  ],
+  "bd_village" : [
+    2244,
+    390
+  ],
   "bear_seat" : [
     48,
     52
@@ -59,11 +99,19 @@
     56,
     86
   ],
+  "bg0_sky" : [
+    1024,
+    390
+  ],
   "bg1_clouds" : [
     1024,
     390
   ],
   "bg2_far_hills" : [
+    1024,
+    390
+  ],
+  "bg3_near_hills" : [
     1024,
     390
   ],
@@ -102,6 +150,10 @@
   "bunny_wave" : [
     56,
     86
+  ],
+  "cobble_kyiv" : [
+    128,
+    128
   ],
   "confetti_circle" : [
     16,
@@ -207,38 +259,6 @@
     256,
     256
   ],
-  "ground_fill_france" : [
-    256,
-    256
-  ],
-  "ground_fill_italy" : [
-    256,
-    256
-  ],
-  "ground_fill_kyiv" : [
-    256,
-    256
-  ],
-  "ground_fill_london" : [
-    256,
-    256
-  ],
-  "ground_fill_malaga" : [
-    256,
-    256
-  ],
-  "ground_fill_new_york" : [
-    256,
-    256
-  ],
-  "ground_fill_safari" : [
-    256,
-    256
-  ],
-  "ground_fill_snow_forest" : [
-    256,
-    256
-  ],
   "kitten_seat" : [
     48,
     52
@@ -251,49 +271,25 @@
     56,
     86
   ],
-  "land_france" : [
-    844,
-    390
-  ],
-  "land_italy" : [
-    844,
-    390
-  ],
-  "land_japan" : [
-    844,
-    390
-  ],
-  "land_kyiv" : [
-    844,
-    390
-  ],
-  "land_london" : [
-    844,
-    390
-  ],
-  "land_malaga" : [
-    844,
-    390
-  ],
-  "land_new_york" : [
-    844,
-    390
-  ],
-  "land_safari" : [
-    844,
-    390
-  ],
-  "land_snow_forest" : [
-    844,
-    390
-  ],
-  "land_village" : [
-    844,
-    390
+  "kyiv_chestnut" : [
+    88,
+    106
   ],
   "logo_happybus" : [
     674,
     220
+  ],
+  "london_double_decker" : [
+    106,
+    68
+  ],
+  "malaga_palm" : [
+    108,
+    129
+  ],
+  "malaga_umbrella" : [
+    70,
+    41
   ],
   "mama_seat" : [
     48,
@@ -318,6 +314,10 @@
   "map_islands" : [
     844,
     390
+  ],
+  "ny_taxi" : [
+    112,
+    59
   ],
   "prop_bush" : [
     48,
@@ -347,45 +347,29 @@
     208,
     30
   ],
-  "road_edge_france" : [
-    208,
-    20
-  ],
-  "road_edge_italy" : [
-    208,
-    20
-  ],
-  "road_edge_kyiv" : [
-    208,
-    20
-  ],
-  "road_edge_london" : [
-    208,
-    20
-  ],
-  "road_edge_malaga" : [
-    208,
-    20
-  ],
-  "road_edge_new_york" : [
-    208,
-    20
-  ],
-  "road_edge_safari" : [
-    208,
-    20
-  ],
-  "road_edge_snow_forest" : [
-    208,
-    20
-  ],
   "road_grass_edge" : [
     208,
     20
   ],
-  "sky_new_york" : [
-    844,
-    316
+  "safari_baobab" : [
+    120,
+    142
+  ],
+  "safari_elephant" : [
+    126,
+    84
+  ],
+  "safari_giraffe" : [
+    93,
+    137
+  ],
+  "safari_lion" : [
+    118,
+    76
+  ],
+  "snow_snowman" : [
+    86,
+    120
   ],
   "splash_near_hills" : [
     1024,
@@ -395,11 +379,83 @@
     16,
     30
   ],
-  "station_finish" : [
+  "station_finish_france" : [
     470,
     232
   ],
-  "station_start" : [
+  "station_finish_italy" : [
+    470,
+    232
+  ],
+  "station_finish_japan" : [
+    470,
+    232
+  ],
+  "station_finish_kyiv" : [
+    470,
+    232
+  ],
+  "station_finish_london" : [
+    470,
+    232
+  ],
+  "station_finish_malaga" : [
+    470,
+    232
+  ],
+  "station_finish_new_york" : [
+    470,
+    232
+  ],
+  "station_finish_safari" : [
+    470,
+    232
+  ],
+  "station_finish_snow_forest" : [
+    470,
+    232
+  ],
+  "station_finish_village" : [
+    470,
+    232
+  ],
+  "station_start_france" : [
+    440,
+    212
+  ],
+  "station_start_italy" : [
+    440,
+    212
+  ],
+  "station_start_japan" : [
+    440,
+    212
+  ],
+  "station_start_kyiv" : [
+    440,
+    212
+  ],
+  "station_start_london" : [
+    440,
+    212
+  ],
+  "station_start_malaga" : [
+    440,
+    212
+  ],
+  "station_start_new_york" : [
+    440,
+    212
+  ],
+  "station_start_safari" : [
+    440,
+    212
+  ],
+  "station_start_snow_forest" : [
+    440,
+    212
+  ],
+  "station_start_village" : [
     440,
     212
   ],
@@ -411,9 +467,105 @@
     160,
     116
   ],
+  "stop_france_bakery" : [
+    140,
+    120
+  ],
+  "stop_france_metro" : [
+    150,
+    120
+  ],
+  "stop_france_morris" : [
+    120,
+    120
+  ],
+  "stop_italy_gelato" : [
+    140,
+    120
+  ],
+  "stop_italy_loggia" : [
+    150,
+    120
+  ],
+  "stop_italy_vespa" : [
+    150,
+    120
+  ],
+  "stop_japan_lantern" : [
+    120,
+    120
+  ],
+  "stop_japan_shelter" : [
+    150,
+    120
+  ],
+  "stop_japan_torii" : [
+    140,
+    120
+  ],
+  "stop_kyiv_chestnut" : [
+    140,
+    120
+  ],
+  "stop_kyiv_kvas" : [
+    140,
+    120
+  ],
+  "stop_kyiv_shelter" : [
+    150,
+    120
+  ],
+  "stop_london_phone" : [
+    130,
+    120
+  ],
+  "stop_london_postbox" : [
+    120,
+    120
+  ],
+  "stop_london_shelter" : [
+    150,
+    120
+  ],
+  "stop_malaga_chiringuito" : [
+    162,
+    120
+  ],
+  "stop_malaga_tiles" : [
+    150,
+    120
+  ],
+  "stop_malaga_umbrella" : [
+    130,
+    120
+  ],
   "stop_mushroom" : [
     142,
     118
+  ],
+  "stop_ny_hotdog" : [
+    140,
+    120
+  ],
+  "stop_ny_hydrant" : [
+    120,
+    120
+  ],
+  "stop_ny_subway" : [
+    150,
+    120
+  ],
+  "stop_safari_giraffe_sign" : [
+    120,
+    120
+  ],
+  "stop_safari_hut" : [
+    150,
+    120
+  ],
+  "stop_safari_tent" : [
+    150,
+    120
   ],
   "stop_shelter" : [
     160,
@@ -423,17 +575,17 @@
     40,
     112
   ],
-  "sun_face" : [
-    96,
-    96
-  ],
-  "sun_face_blink" : [
-    96,
-    96
-  ],
-  "sun_rays" : [
+  "stop_snow_hut" : [
     150,
-    150
+    120
+  ],
+  "stop_snow_igloo" : [
+    140,
+    120
+  ],
+  "stop_snow_sled" : [
+    120,
+    120
   ],
   "toddler_seat" : [
     48,
