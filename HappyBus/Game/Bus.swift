@@ -220,6 +220,5 @@ final class Bus {
             let pop = 8 * seatPop[j] * sin(seatPop[j] * .pi)
             seats[j].position = CGPoint(x: 0, y: art.seatBase(j) + (pop - jig) * Self.s)
         }
-        if model.driverCrop != nil { art.driver.position.y = -bob * 0.4 * Self.s }
     }
 }

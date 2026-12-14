@@ -13,9 +13,8 @@ struct BusModel {
     let doorLeft: String
     let doorRight: String
     let wheel: String
-    /// Centre of the driver picture; the classic bus crops its driver to the cab window.
+    /// Centre of the driver picture (a full-size layer with the cab window).
     let driverCenter: CGPoint
-    let driverCrop: CGSize?
     let doorLeftCenter: CGPoint
     let doorRightCenter: CGPoint
     /// Centre of the door opening: a passenger climbing in shows there, between the body and the door leaves.
@@ -24,19 +23,9 @@ struct BusModel {
     let seats: [CGRect]
     /// Seats on an open deck: they are drawn behind the body, so the railing goes in front of the riders.
     let deckSeats: [CGRect]
-    /// The classic yellow bus has a glass shine and a wiper on top.
-    let classic: Bool
 
     /// How much taller than an ordinary bus it is.
     var lift: CGFloat { height - 200 }
-
-    static let classicBus = BusModel(
-        id: "classic", height: 200, body: "body_yellow", driver: "driver",
-        doorLeft: "door_left_yellow", doorRight: "door_right_yellow", wheel: "wheel",
-        driverCenter: CGPoint(x: 276, y: 72), driverCrop: CGSize(width: 52, height: 52),
-        doorLeftCenter: CGPoint(x: 150.5, y: 101), doorRightCenter: CGPoint(x: 170.5, y: 101),
-        doorCenter: CGPoint(x: 160, y: 99),
-        seats: windows([30, 84, 190], y: 46), deckSeats: [], classic: true)
 
     /// A bus from the garage design. `doorY` is the top of the door leaves, `leafHeight` their height.
     private static func designed(_ id: String, height: CGFloat = 200, doorY: CGFloat? = nil, leafHeight: CGFloat = 108,
@@ -46,11 +35,11 @@ struct BusModel {
         return BusModel(
             id: id, height: height, body: "bus_\(id)_body", driver: "bus_\(id)_driver",
             doorLeft: "bus_\(id)_door_left", doorRight: "bus_\(id)_door_right", wheel: "bus_\(id)_wheel",
-            driverCenter: CGPoint(x: 160, y: height / 2), driverCrop: nil,
+            driverCenter: CGPoint(x: 160, y: height / 2),
             doorLeftCenter: CGPoint(x: 150, y: top + leafHeight / 2),
             doorRightCenter: CGPoint(x: 170, y: top + leafHeight / 2),
             doorCenter: CGPoint(x: 160, y: 101 + lift),
-            seats: seats ?? windows([30, 84, 190], y: 46 + lift), deckSeats: deckSeats, classic: false)
+            seats: seats ?? windows([30, 84, 190], y: 46 + lift), deckSeats: deckSeats)
     }
 
     private static func windows(_ xs: [CGFloat], y: CGFloat, width: CGFloat = 48, height: CGFloat = 52) -> [CGRect] {
@@ -58,7 +47,7 @@ struct BusModel {
     }
 
     static let all: [BusModel] = [
-        classicBus,
+        designed("school", doorY: 45, leafHeight: 110, seats: windows([30, 84, 190], y: 46, height: 46)),
         designed("euro_coach"),
         designed("us_coach"),
         designed("open_top", height: 270,
@@ -72,13 +61,15 @@ struct BusModel {
         designed("london", height: 270,
                  seats: windows([30, 84, 192], y: 40) + [CGRect(x: 52, y: 116, width: 44, height: 52),
                                                          CGRect(x: 190, y: 116, width: 48, height: 52)]),
-        designed("school", doorY: 45, leafHeight: 110, seats: windows([30, 84, 190], y: 46, height: 46)),
     ]
 
     static func named(_ id: String) -> BusModel? { all.first { $0.id == id } }
 
+    /// The school bus is the default.
+    static let standard = named("school")!
+
     /// The bus picked in the garage, remembered between launches.
-    static var current: BusModel = named(UserDefaults.standard.string(forKey: "bus") ?? "") ?? classicBus
+    static var current: BusModel = named(UserDefaults.standard.string(forKey: "bus") ?? "") ?? standard
 }
 
 /// The picture of a bus built from its layers: body, passengers in the windows, driver, door leaves.
@@ -133,31 +124,9 @@ final class BusArt {
             seats.append(seat)
         }
 
-        if let c = model.driverCrop {
-            let driverCrop = SKCropNode()
-            driverCrop.position = local(model.driverCenter.x, model.driverCenter.y)
-            driverCrop.zPosition = 1
-            driverCrop.maskNode = SKSpriteNode(color: .white, size: CGSize(width: c.width * s, height: c.height * s))
-            driverCrop.addChild(driver)
-            node.addChild(driverCrop)
-        } else {
-            driver.position = local(model.driverCenter.x, model.driverCenter.y)
-            driver.zPosition = 1
-            node.addChild(driver)
-        }
-
-        if model.classic {
-            let shine = Art.sprite("glass_shine", scale: s)
-            shine.zPosition = 2
-            node.addChild(shine)
-
-            let wiper = Art.sprite("wiper", scale: s)
-            wiper.anchorPoint = CGPoint(x: 0.5, y: 4.0 / 38.0)
-            wiper.position = local(256, 95)
-            wiper.zRotation = -80 * .pi / 180
-            wiper.zPosition = 3
-            node.addChild(wiper)
-        }
+        driver.position = local(model.driverCenter.x, model.driverCenter.y)
+        driver.zPosition = 1
+        node.addChild(driver)
 
         doorCrop.position = local(model.doorCenter.x, model.doorCenter.y)
         doorCrop.zPosition = 2.5

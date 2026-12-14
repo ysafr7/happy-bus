@@ -228,30 +228,13 @@ final class GarageScene: SKScene, SafeAreaScene {
         pointer.addChild(shadow)
     }
 
-    /// The bus picture for the strip: the design's preview (with passengers), or the classic bus built from its layers.
+    /// The bus picture for the strip: the design's preview, with passengers.
     private func miniBus(_ model: BusModel) -> SKNode {
         let node = SKNode()
-        if model.classic {
-            let art = BusArt(model, scale: 1)
-            for (seat, kind) in zip(art.seats, ["girl", "boy", "gran"]) {
-                seat.texture = Art.texture(kind + "_seat")
-                seat.isHidden = false
-            }
-            art.node.position = CGPoint(x: 0, y: 100)
-            node.addChild(art.node)
-            for c in art.wheelCenters {
-                let w = Art.sprite(model.wheel)
-                w.position = CGPoint(x: c.x, y: c.y + 100)
-                w.zPosition = 4
-                node.addChild(w)
-            }
-            node.userData = ["h": CGFloat(204)]
-        } else {
-            let p = Art.sprite("bus_\(model.id)_preview")
-            p.anchorPoint = CGPoint(x: 0.5, y: 0)
-            node.addChild(p)
-            node.userData = ["h": p.size.height]
-        }
+        let p = Art.sprite("bus_\(model.id)_preview")
+        p.anchorPoint = CGPoint(x: 0.5, y: 0)
+        node.addChild(p)
+        node.userData = ["h": p.size.height]
         return node
     }
 
