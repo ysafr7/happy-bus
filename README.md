@@ -29,7 +29,7 @@ In the simulator you can pass launch arguments (Edit Scheme → Arguments): `-au
 |---|---|---|
 | Brake | left half of the screen | slows down smoothly; once stopped, backs up slowly |
 | Gas | right half of the screen | speeds up smoothly to 240 pt/s |
-| Horn (yellow circle) | above the gas pedal | "beep-beep" |
+| Horn (yellow circle) | left of the gas pedal | "beep-beep" |
 | Pause | top left | hold for 2 seconds; tap anywhere to resume, or the depot button to go back to the map |
 
 Multitouch works, so you can hold the gas and press the horn at the same time.

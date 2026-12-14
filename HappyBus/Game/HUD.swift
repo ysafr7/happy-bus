@@ -62,7 +62,7 @@ final class HUD: SKNode {
         let half = Self.pedalSize / 2
         brake.position = CGPoint(x: left + half, y: bottom + half + 6)
         gas.position = CGPoint(x: right - half, y: bottom + half + 6)
-        verse.position = CGPoint(x: gas.position.x, y: gas.position.y + half + Self.verseRadius + 22)
+        verse.position = CGPoint(x: gas.position.x - half - Self.verseRadius - 22, y: gas.position.y)
         pause.position = CGPoint(x: left + 22, y: top - 22)
         noteBadge.position = CGPoint(x: right - 52, y: top - 20)
         passengerBadge.position = CGPoint(x: noteBadge.position.x - 112, y: top - 20)
