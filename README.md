@@ -10,14 +10,15 @@ A calm game for children aged 3–6. A yellow bus drives over soft hills, picks 
 
 No CocoaPods or SPM. Requires iOS 16+. Landscape only.
 
-In the simulator you can pass launch arguments (Edit Scheme → Arguments): `-autodrive YES` drives for you (gas down, let go near each stop), `-skipstops YES` together with it keeps the gas down past every stop, `-autoplay YES` presses Play on the splash screen by itself, `-autoloc london` makes the map drive to a place by itself, and `-startx 16200` starts the bus just before the finish with three passengers. In Debug builds the console logs each stop and the finish time (`[stop]`, `[route]`).
+In the simulator you can pass launch arguments (Edit Scheme → Arguments): `-autodrive YES` drives for you (gas down, let go near each stop), `-skipstops YES` together with it keeps the gas down past every stop, `-autoplay YES` presses Play on the splash screen by itself, `-autobus london` picks a bus in the garage and drives off by itself, `-autoloc london` makes the map drive to a place by itself, and `-startx 16200` starts the bus just before the finish with three passengers. In Debug builds the console logs each stop and the finish time (`[stop]`, `[route]`).
 
 ## Startup
 
 1. **iOS launch screen**: a static picture of sky, logo and bus (`Support/Info.plist`, `LaunchLogo`).
 2. **Loading splash** (`SplashScene`): the loading bar is a road. The bus drives along it with the real loading progress (textures, sound, the first road pieces), stops at the bus stop, the bunny and the girl get on, and a Play button pops up. It stays at least 1.5 s.
-3. **Island map** (`MapScene`, design "Happy Bus: карта островов"): opens when Play is tapped. Four islands with 10 places (village, London, New York, snow forest, Kyiv, Malaga, safari, Italy, France, Japan) on a ring road with bridges, starting at the bus depot. Tap a badge: the bus drives there along the roads by the shortest way, and the place's level starts. Tapping the place the bus already stands on starts it at once. The bus's place is remembered between launches. The back button returns to the splash.
-4. **Game** (`GameScene`): the route of the chosen place. Every place has its own start and finish stations, three kinds of stops (a red phone box in London, an igloo in the snow forest, a gelato stand in Italy…), big roadside objects (safari animals, a double-decker, a yellow taxi, palms, a snowman, chestnut trees) and its earth colour (cobbles in Kyiv), from the design "Happy Bus: уровни по локациям". The village keeps its hills, clouds and a plain round sun; every other place has a wide panorama with its landmarks (Big Ben, the Statue of Liberty at night, the Eiffel Tower, Mount Fuji…) that slides by once over the whole route. The route:
+3. **Garage** (`GarageScene`, design "Happy Bus: выбор автобуса"): opens when Play is tapped. No words: the yellow arrows, a swipe or the little buses along the bottom change the bus; it drives out, the next one rolls in and opens its door. Tapping the bus honks; the green button drives off to the map. There are 11 buses: the classic yellow one, a European and an American coach, an open-top sightseeing bus, a New York bus, a zebra safari bus, a Paris bus, a Tokyo minibus, a camper, a London double-decker and a school bus. The choice is remembered between launches. The back button returns to the splash.
+4. **Island map** (`MapScene`, design "Happy Bus: карта островов"): opens after the garage. Four islands with 10 places (village, London, New York, snow forest, Kyiv, Malaga, safari, Italy, France, Japan) on a ring road with bridges, starting at the bus depot. Tap a badge: the bus drives there along the roads by the shortest way, and the place's level starts. Tapping the place the bus already stands on starts it at once. The bus's place is remembered between launches. The back button returns to the garage.
+5. **Game** (`GameScene`): the route of the chosen place. Every place has its own start and finish stations, three kinds of stops (a red phone box in London, an igloo in the snow forest, a gelato stand in Italy…), big roadside objects (safari animals, a double-decker, a yellow taxi, palms, a snowman, chestnut trees) and its earth colour (cobbles in Kyiv), from the design "Happy Bus: уровни по локациям". The village keeps its hills, clouds and a plain round sun; every other place has a wide panorama with its landmarks (Big Ben, the Statue of Liberty at night, the Eiffel Tower, Mount Fuji…) that slides by once over the whole route. The route:
    - **Start:** the bus waits under the start station canopy. The traffic light goes red, yellow, green, the barrier lifts, and the bus may go.
    - **Route:** long stretches of hills with 7 stops (the place's three stop kinds in turn), 3 passengers at each: up to 21 passengers. With every stop taken the route lasts about 2 minutes.
    - **Finish:** the bus drives under the chequered arch and breaks the ribbon; confetti flies. The bus drives itself to the platform, the doors open, every passenger gets off and waves. Then two buttons pop up: replay (the same place again) and the depot (back to the map).
@@ -41,10 +42,12 @@ HappyBus/
   Game/
     SplashScene   loading splash: rays, hills, logo, bus as the progress bar, Play button
     MapScene      island map: badges, the bus driving along the ring road, place picking
+    GarageScene   choosing the bus: turntable, arrows, swipe, strip of little buses
+    Buses         the 11 bus models (layers, door, windows) and BusArt, which builds a bus picture from them
     Locations     the 10 places (sky, panorama, ground, stations, stops, roadside objects) and the map's road graph
     GameScene     main loop: level phases, driving, stop assist, boarding, notes, camera, road chunks
     Stations      start station (light, barrier), finish arch (ribbon), confetti
-    Bus           chassis + 2 wheels on SKPhysicsJointPin, doors, windows, visual suspension
+    Bus           chassis + 2 wheels on SKPhysicsJointPin with the chosen bus's picture, doors, windows, visual suspension
     Terrain       road profile (sum of sines, flat at both stations, level hollows at stops)
     RoadChunk     1024-pt road pieces: texture (drawn in the background), edgeChain physics, props
     Stop          stop types, passengers and their state
@@ -53,7 +56,7 @@ HappyBus/
     Sound         AVAudioEngine, .ambient category, the song's melody for the notes
     Art           textures from the asset catalog + sizes from art.json, the note drawn in code
   Resources/      Assets.xcassets (PNG @2x/@3x, AppIcon), art.json, Sounds/*.wav, Sounds/music_wheels.m4a
-Design/svg/       source SVGs from the design previews (badge_* and map_* are copied from Design/map)
+Design/svg/       source SVGs from the design previews (badge_* and map_* are copied from Design/map; bus_* and garage_bg are the garage design's layers)
 Design/map/       the island map design: badges, map background, map bus, depot
 Tools/            asset and sound generators
 ```

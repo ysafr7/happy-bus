@@ -151,6 +151,246 @@
     56,
     86
   ],
+  "bus_camper_body" : [
+    320,
+    200
+  ],
+  "bus_camper_door_left" : [
+    18,
+    108
+  ],
+  "bus_camper_door_right" : [
+    18,
+    108
+  ],
+  "bus_camper_driver" : [
+    320,
+    200
+  ],
+  "bus_camper_preview" : [
+    320,
+    204
+  ],
+  "bus_camper_wheel" : [
+    64,
+    64
+  ],
+  "bus_euro_coach_body" : [
+    320,
+    200
+  ],
+  "bus_euro_coach_door_left" : [
+    18,
+    108
+  ],
+  "bus_euro_coach_door_right" : [
+    18,
+    108
+  ],
+  "bus_euro_coach_driver" : [
+    320,
+    200
+  ],
+  "bus_euro_coach_preview" : [
+    320,
+    204
+  ],
+  "bus_euro_coach_wheel" : [
+    64,
+    64
+  ],
+  "bus_london_body" : [
+    320,
+    270
+  ],
+  "bus_london_door_left" : [
+    18,
+    108
+  ],
+  "bus_london_door_right" : [
+    18,
+    108
+  ],
+  "bus_london_driver" : [
+    320,
+    270
+  ],
+  "bus_london_preview" : [
+    320,
+    274
+  ],
+  "bus_london_wheel" : [
+    64,
+    64
+  ],
+  "bus_ny_retro_body" : [
+    320,
+    200
+  ],
+  "bus_ny_retro_door_left" : [
+    18,
+    108
+  ],
+  "bus_ny_retro_door_right" : [
+    18,
+    108
+  ],
+  "bus_ny_retro_driver" : [
+    320,
+    200
+  ],
+  "bus_ny_retro_preview" : [
+    320,
+    204
+  ],
+  "bus_ny_retro_wheel" : [
+    64,
+    64
+  ],
+  "bus_open_top_body" : [
+    320,
+    270
+  ],
+  "bus_open_top_door_left" : [
+    18,
+    108
+  ],
+  "bus_open_top_door_right" : [
+    18,
+    108
+  ],
+  "bus_open_top_driver" : [
+    320,
+    270
+  ],
+  "bus_open_top_preview" : [
+    320,
+    274
+  ],
+  "bus_open_top_wheel" : [
+    64,
+    64
+  ],
+  "bus_paris_body" : [
+    320,
+    200
+  ],
+  "bus_paris_door_left" : [
+    18,
+    106
+  ],
+  "bus_paris_door_right" : [
+    18,
+    106
+  ],
+  "bus_paris_driver" : [
+    320,
+    200
+  ],
+  "bus_paris_preview" : [
+    320,
+    204
+  ],
+  "bus_paris_wheel" : [
+    64,
+    64
+  ],
+  "bus_safari_body" : [
+    320,
+    200
+  ],
+  "bus_safari_door_left" : [
+    18,
+    108
+  ],
+  "bus_safari_door_right" : [
+    18,
+    108
+  ],
+  "bus_safari_driver" : [
+    320,
+    200
+  ],
+  "bus_safari_preview" : [
+    320,
+    204
+  ],
+  "bus_safari_wheel" : [
+    64,
+    64
+  ],
+  "bus_school_body" : [
+    320,
+    200
+  ],
+  "bus_school_door_left" : [
+    18,
+    110
+  ],
+  "bus_school_door_right" : [
+    18,
+    110
+  ],
+  "bus_school_driver" : [
+    320,
+    200
+  ],
+  "bus_school_preview" : [
+    320,
+    204
+  ],
+  "bus_school_wheel" : [
+    64,
+    64
+  ],
+  "bus_tokyo_body" : [
+    320,
+    200
+  ],
+  "bus_tokyo_door_left" : [
+    18,
+    108
+  ],
+  "bus_tokyo_door_right" : [
+    18,
+    108
+  ],
+  "bus_tokyo_driver" : [
+    320,
+    200
+  ],
+  "bus_tokyo_preview" : [
+    320,
+    204
+  ],
+  "bus_tokyo_wheel" : [
+    64,
+    64
+  ],
+  "bus_us_coach_body" : [
+    320,
+    200
+  ],
+  "bus_us_coach_door_left" : [
+    18,
+    108
+  ],
+  "bus_us_coach_door_right" : [
+    18,
+    108
+  ],
+  "bus_us_coach_driver" : [
+    320,
+    200
+  ],
+  "bus_us_coach_preview" : [
+    320,
+    204
+  ],
+  "bus_us_coach_wheel" : [
+    64,
+    64
+  ],
   "cobble_kyiv" : [
     128,
     128
@@ -214,6 +454,10 @@
   "finish_ribbon_right" : [
     50,
     60
+  ],
+  "garage_bg" : [
+    844,
+    390
   ],
   "girl_seat" : [
     48,

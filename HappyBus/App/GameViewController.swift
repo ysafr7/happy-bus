@@ -6,7 +6,8 @@ protocol SafeAreaScene: AnyObject {
     var safeInsets: UIEdgeInsets { get set }
 }
 
-/// Hosts the SpriteKit scenes: the splash (loading) scene, the island map, then a place's level.
+/// Hosts the SpriteKit scenes: the splash (loading) scene, the garage (choose a bus), the island map,
+/// then a place's level.
 /// Scenes are always 390 points tall; their width follows the screen's aspect ratio,
 /// so iPad simply shows less road to each side.
 final class GameViewController: UIViewController {
@@ -50,15 +51,23 @@ final class GameViewController: UIViewController {
 
     private func showSplash(transition: SKTransition?) {
         let s = SplashScene(size: sceneSize)
-        s.onPlay = { [weak self] in self?.showMap() }
+        s.onPlay = { [weak self] in self?.showGarage() }
         present(s, transition: transition)
+    }
+
+    private func showGarage() {
+        Music.shared.stop()
+        let g = GarageScene(size: sceneSize)
+        g.onGo = { [weak self] _ in self?.showMap() }
+        g.onBack = { [weak self] in self?.showSplash(transition: .fade(with: Palette.paper, duration: 0.5)) }
+        present(g, transition: .fade(with: Palette.paper, duration: 0.5))
     }
 
     private func showMap() {
         Music.shared.stop()
         let m = MapScene(size: sceneSize)
         m.onPick = { [weak self] loc in self?.startGame(loc) }
-        m.onBack = { [weak self] in self?.showSplash(transition: .fade(with: Palette.sky, duration: 0.5)) }
+        m.onBack = { [weak self] in self?.showGarage() }
         present(m, transition: .fade(with: Palette.sky, duration: 0.5))
     }
 
