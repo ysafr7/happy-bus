@@ -20,7 +20,9 @@ final class MapScene: SKScene, SafeAreaScene {
     /// Pale copies of the badges for the places out of the spotlight.
     private var paleTextures: [String: SKTexture] = [:]
     private let bus = SKNode()
-    private let busSprite = Art.sprite("map_bus")
+    /// The bus picked in the garage, drawn as its preview with passengers (as in the garage strip).
+    private let busPicture = "bus_\(BusModel.current.id)_preview"
+    private lazy var busSprite = Art.sprite(busPicture)
     private let back = SKNode()
 
     /// Where the bus stands: "depot" or a place id. Remembered between launches.
@@ -100,7 +102,7 @@ final class MapScene: SKScene, SafeAreaScene {
             badgeSprites[loc.id]?.size = CGSize(width: 100 * k, height: 106 * k)
             if let rim = rims[loc.id] { buildRim(rim) }
         }
-        busSprite.size = CGSize(width: 62 * k, height: 62 * k * 200 / 320)
+        busSprite.size = CGSize(width: 62 * k, height: 62 * k * Art.size(busPicture).height / 320)
         if !moving { placeBus(at: MapRoads.position(at), resting: true) }
         let left = max(safeInsets.left, 12) + 34, top = size.height - max(safeInsets.top, 4) - 34
         back.position = CGPoint(x: left, y: top)
