@@ -1,32 +1,36 @@
 import SpriteKit
 import UIKit
 
-/// Loading scene shown right after the iOS launch screen (design: "Happy Bus: заставка загрузки").
-/// The loading bar is a road: the bus drives along it with the real loading progress to a stop,
-/// the bunny and the girl get on, and a big Play button pops up. It stays at least 1.5 s.
+/// Loading scene shown right after the iOS launch screen (design "Happy Bus: варианты заставки и загрузки",
+/// variant 4 "Остановка"). The New York bus waits at the stop with its doors open; with the real
+/// loading progress five passengers hop in one by one, and a circle under the logo lights up for each.
+/// When all are aboard the doors close, the riders show in the windows, and a Play button pops up
+/// at the empty stop. Play: the bus honks and drives off to the garage. It stays at least 1.5 s.
+///
+/// Everything is laid out in the design's 844×390 frame (y down) inside `stage`, which stays centred,
+/// so wider or narrower screens only show more or less sky, hills and road at the sides.
+/// The iOS launch screen (built by Tools/build_assets.swift) is the same picture with the doors closed.
 final class SplashScene: SKScene, SafeAreaScene {
     var safeInsets: UIEdgeInsets = .zero
     var onPlay: (() -> Void)?
 
-    private enum Phase { case loading, arriving, ready }
+    private enum Phase { case loading, closing, ready, leaving }
     private var phase = Phase.loading
 
-    // Scene parts
-    private let rays = SKShapeNode()
-    private var hills: [(tiles: [SKSpriteNode], period: CGFloat)] = []
-    private let grass = SKSpriteNode(color: UIColor(hex: 0x7DCF5A), size: CGSize(width: 10, height: 12))
-    private let logo = Art.sprite("logo_happybus")
-    private let road = SKShapeNode()
-    private var dashes: [SKSpriteNode] = []
-    private let bus = SKNode()
-    private let rig = SKNode()
+    static let designWidth: CGFloat = 844
+    static let busX: CGFloat = 120, busScale: CGFloat = 0.75
+    static var busY: CGFloat { 352 - 187 * busScale }
+    static let queueX: [CGFloat] = [446, 502, 558, 614, 670]
+    static let queueKinds = ["girl", "bunny", "gran", "puppy", "boy"]
+    static let paxSize = CGSize(width: 56 * 0.9, height: 86 * 0.9)
+
+    private let stage = SKNode()
+    private let busNode = SKNode()
+    private let art = BusArt(BusModel.named("ny_retro")!, scale: busScale)
+    private let riders = Art.sprite("bus_ny_retro_passengers_demo", scale: busScale)
     private var wheels: [SKSpriteNode] = []
-    private let doorLeft = Art.sprite("door_left_yellow", scale: busScale)
-    private let doorRight = Art.sprite("door_right_yellow", scale: busScale)
-    private let stopSign = Art.sprite("stop_sign", scale: 0.8)
-    private let bunny = Art.sprite("bunny_wave", scale: paxScale)
-    private let girl = Art.sprite("girl_stand", scale: paxScale)
-    private var notes: [SKSpriteNode] = []
+    private var queue: [SKSpriteNode] = []
+    private var counters: [SKShapeNode] = []
     private let play = SKNode()
 
     // Loading
@@ -35,17 +39,30 @@ final class SplashScene: SKScene, SafeAreaScene {
     private var tasksTotal = 1
     private var elapsed: CGFloat = 0
     private var lastTime: TimeInterval = 0
-    private var waveTimer: CGFloat = 0
-    private var waveFrame = false
+    private var boarded = 0       // passengers that have started their hop
+    private var landed = 0        // passengers inside the bus
+    private var lastHop: CGFloat = -1
     private let reduceMotion = UIAccessibility.isReduceMotionEnabled
     private let autoplay = UserDefaults.standard.bool(forKey: "autoplay")
     private var isSetUp = false
 
-    private static let busScale: CGFloat = 120.0 / 320.0
-    private static let paxScale: CGFloat = 35.0 / 56.0
     private static let minDuration: CGFloat = 1.5
+    private static let hopTime: TimeInterval = 0.55
 
-    private var isPad: Bool { size.width / size.height < 1.6 }
+    /// A point of the design frame (x right, y down) in stage space.
+    private func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: 390 - y) }
+
+    /// A sprite placed by its top-left corner in the design frame.
+    @discardableResult
+    private func place(_ name: String, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, z: CGFloat) -> SKSpriteNode {
+        let s = Art.sprite(name)
+        s.size = CGSize(width: w, height: h)
+        s.anchorPoint = CGPoint(x: 0, y: 1)
+        s.position = pt(x, y)
+        s.zPosition = z
+        stage.addChild(s)
+        return s
+    }
 
     // MARK: - Setup
 
@@ -53,6 +70,7 @@ final class SplashScene: SKScene, SafeAreaScene {
         guard !isSetUp else { return }
         isSetUp = true
         backgroundColor = Palette.sky
+        addChild(stage)
         build()
         layout()
         startLoading()
@@ -63,143 +81,102 @@ final class SplashScene: SKScene, SafeAreaScene {
         if isSetUp { layout() }
     }
 
+    private func layout() {
+        stage.position = CGPoint(x: (size.width - Self.designWidth) / 2, y: 0)
+        // Play stands where the queue was, by the stop.
+        play.position = CGPoint(x: stage.position.x + 586, y: 390 - 290)
+    }
+
     private func build() {
-        // Sun rays: 18 light-blue wedges of 10°, one every 20°, turning once a minute.
-        let path = CGMutablePath()
-        let r: CGFloat = 1400
-        for i in 0..<18 {
-            let a0 = CGFloat(i) * .pi / 9, a1 = a0 + .pi / 18
-            path.move(to: .zero)
-            path.addLine(to: CGPoint(x: r * cos(a0), y: r * sin(a0)))
-            path.addLine(to: CGPoint(x: r * cos(a1), y: r * sin(a1)))
-            path.closeSubpath()
+        let plum = Palette.plum
+        // Sky: sun and clouds.
+        place("sun_simple", 752, 22, 60, 60, z: -9)
+        place("cloud_puffy", 30, 26, 118, 66, z: -9)
+        place("cloud_small", 640, 96, 60, 43, z: -9)
+        // Hills, repeated to the sides for wide screens.
+        for dx in [CGFloat(-1024), 0, 1024] {
+            place("bg2_far_hills", -90 + dx, 0, 1024, 390, z: -8)
+            place("bg3_near_hills", -160 + dx, 14, 1024, 390, z: -7)
         }
-        rays.path = path
-        rays.fillColor = UIColor(hex: 0xA9DFF8)
-        rays.strokeColor = .clear
-        rays.zPosition = -10
-        addChild(rays)
-        if !reduceMotion { rays.run(.repeatForever(.rotate(byAngle: -2 * .pi, duration: 60))) }
-
-        for (name, period, z) in [("bg2_far_hills", CGFloat(120), CGFloat(-9)), ("splash_near_hills", 50, -8)] {
-            let tiles = (0..<2).map { _ -> SKSpriteNode in
-                let s = Art.sprite(name)
-                s.anchorPoint = .zero
-                s.zPosition = z
-                addChild(s)
-                return s
-            }
-            hills.append((tiles, period))
-        }
-        grass.anchorPoint = .zero
-        grass.zPosition = -7
-        addChild(grass)
-
-        logo.anchorPoint = CGPoint(x: 0.5, y: 0.2)
-        logo.zPosition = 5
-        addChild(logo)
-        if !reduceMotion {
-            let up = SKAction.group([.scale(to: 1.04, duration: 0.6), .rotate(toAngle: .pi / 180, duration: 0.6)])
-            let down = SKAction.group([.scale(to: 1, duration: 0.6), .rotate(toAngle: 0, duration: 0.6)])
-            up.timingMode = .easeInEaseOut
-            down.timingMode = .easeInEaseOut
-            logo.run(.repeatForever(.sequence([up, down])))
-        }
-
+        // Grass, road with dashes and the kerb, drawn far past both screen edges.
+        let left: CGFloat = -1210, width: CGFloat = 844 + 2420
+        let grass = SKSpriteNode(color: UIColor(hex: 0x7DCF5A), size: CGSize(width: width, height: 20))
+        grass.anchorPoint = CGPoint(x: 0, y: 1)
+        grass.position = pt(left, 372)
+        grass.zPosition = -6
+        stage.addChild(grass)
+        let road = SKShapeNode(rect: CGRect(x: left, y: 390 - 352 - 38, width: width, height: 38))
         road.fillColor = UIColor(hex: 0x7A6E96)
-        road.strokeColor = Palette.plum
+        road.strokeColor = plum
         road.lineWidth = 4
-        road.zPosition = 1
-        addChild(road)
+        road.zPosition = -5
+        stage.addChild(road)
+        for x in stride(from: left + 12, to: left + width, by: 40) {
+            let d = SKShapeNode(rect: CGRect(x: x, y: 390 - 352 - 21, width: 20, height: 4), cornerRadius: 2)
+            d.fillColor = Palette.paper
+            d.strokeColor = .clear
+            d.zPosition = -4
+            stage.addChild(d)
+        }
+        let kerb = SKShapeNode(rect: CGRect(x: left, y: 390 - 340 - 14, width: width, height: 14))
+        kerb.fillColor = UIColor(hex: 0xE9E5F2)
+        kerb.strokeColor = plum
+        kerb.lineWidth = 3
+        kerb.zPosition = -3
+        stage.addChild(kerb)
 
-        stopSign.anchorPoint = .zero
-        stopSign.zPosition = 3
-        addChild(stopSign)
-        for p in [bunny, girl] {
-            p.anchorPoint = .zero
-            p.zPosition = 4
-            addChild(p)
+        // Logo, 450 wide.
+        place("logo_happybus", 422 - 225, 6, 450, 450 * 220 / 674, z: 5)
+
+        // Seat counter: one circle per passenger.
+        for i in 0..<5 {
+            let c = SKShapeNode(circleOfRadius: 12)
+            c.position = pt(342 + CGFloat(i) * 40, 160)
+            c.fillColor = Palette.paper
+            c.strokeColor = plum
+            c.lineWidth = 3.5
+            c.zPosition = 6
+            stage.addChild(c)
+            counters.append(c)
         }
 
         buildBus()
-        buildNotes()
+        place("stop_sign", 372, 214, 46, 128, z: 12)
+
+        let h = Self.paxSize.height
+        for (i, kind) in Self.queueKinds.enumerated() {
+            let p = place(kind + "_stand", Self.queueX[i], 344 - h, Self.paxSize.width, h, z: 14)
+            p.userData = ["y": p.position.y]
+            queue.append(p)
+        }
         buildPlay()
     }
 
-    private func busLocal(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-        CGPoint(x: (x - 160) * Self.busScale, y: (100 - y) * Self.busScale)
-    }
-
     private func buildBus() {
-        let k = Self.busScale
-        bus.zPosition = 10
-        addChild(bus)
-        bus.addChild(rig)
-        rig.addChild(Art.sprite("body_yellow", scale: k))
-        for (kind, x) in [("girl", CGFloat(30)), ("boy", 84), ("gran", 190)] {
-            let seat = Art.sprite(kind + "_seat", scale: k)
-            seat.position = busLocal(x + 24, 72)
-            seat.zPosition = 1
-            rig.addChild(seat)
-        }
-        let driver = Art.sprite("driver", scale: k)
-        driver.position = busLocal(276, 72)
-        driver.zPosition = 1
-        rig.addChild(driver)
-        let shine = Art.sprite("glass_shine", scale: k)
-        shine.zPosition = 2
-        rig.addChild(shine)
-        doorLeft.position = busLocal(150.5, 101)
-        doorRight.position = busLocal(170.5, 101)
-        for d in [doorLeft, doorRight] { d.zPosition = 3; rig.addChild(d) }
-        if !reduceMotion {
-            rig.run(.repeatForever(.sequence([.moveBy(x: 0, y: 1, duration: 0.175), .moveBy(x: 0, y: -1, duration: 0.175)])),
-                    withKey: "rumble")
-        }
-        for x in [CGFloat(82), 244] {
-            let w = Art.sprite("wheel", scale: k)
-            w.position = busLocal(x, 160)
+        let s = Self.busScale
+        // The BusArt node sits at the design point (160, 100) of the bus.
+        busNode.position = pt(Self.busX + 160 * s, Self.busY + 100 * s)
+        busNode.zPosition = 10
+        stage.addChild(busNode)
+        busNode.addChild(art.node)
+        riders.position = art.local(160, 100)
+        riders.zPosition = 0.5
+        riders.alpha = 0
+        art.node.addChild(riders)
+        art.setDoor(1)
+        for c in art.wheelCenters {
+            let w = Art.sprite("bus_ny_retro_wheel", scale: s)
+            w.position = c
             w.zPosition = 4
-            w.run(.repeatForever(.rotate(byAngle: -2 * .pi, duration: 0.6)), withKey: "roll")
-            bus.addChild(w)
+            busNode.addChild(w)
             wheels.append(w)
         }
     }
 
-    private func buildNotes() {
-        guard !reduceMotion else { return }
-        let spec: [(CGFloat, CGFloat, UIColor, Double)] = [
-            (0.14, 0.62, Palette.lavender, 0), (0.30, 0.70, Palette.yellow, 1.3), (0.50, 0.66, Palette.green, 2.1),
-            (0.70, 0.68, Palette.coral, 0.7), (0.86, 0.60, Palette.lavender, 2.8),
-        ]
-        for (x, y, color, delay) in spec {
-            let n = SKSpriteNode(texture: Art.note(color), size: CGSize(width: 30, height: 36))
-            n.anchorPoint = CGPoint(x: 0, y: 1)
-            n.userData = ["x": x, "y": y]
-            n.alpha = 0
-            n.zPosition = 6
-            addChild(n)
-            notes.append(n)
-            let cycle = SKAction.sequence([
-                .run { [weak self, weak n] in if let n { self?.placeNote(n) } },
-                .group([
-                    .sequence([.fadeIn(withDuration: 0.6), .fadeOut(withDuration: 3.4)]),
-                    { let m = SKAction.moveBy(x: 10, y: 120, duration: 4); m.timingMode = .easeIn; return m }(),
-                ]),
-            ])
-            n.run(.sequence([.wait(forDuration: delay), .repeatForever(cycle)]))
-        }
-    }
-
-    private func placeNote(_ n: SKSpriteNode) {
-        let x = n.userData?["x"] as? CGFloat ?? 0, y = n.userData?["y"] as? CGFloat ?? 0
-        n.position = CGPoint(x: x * size.width, y: size.height * (1 - y))
-    }
-
     private func buildPlay() {
-        let r: CGFloat = 48
+        let r: CGFloat = 44
         let shadow = SKShapeNode(circleOfRadius: r)
-        shadow.position.y = -8
+        shadow.position.y = -7
         shadow.fillColor = Palette.plum
         shadow.strokeColor = .clear
         play.addChild(shadow)
@@ -207,12 +184,12 @@ final class SplashScene: SKScene, SafeAreaScene {
         face.name = "face"
         face.fillColor = Palette.coral
         face.strokeColor = Palette.plum
-        face.lineWidth = 5
+        face.lineWidth = 4.5
         face.zPosition = 1
         let tri = UIBezierPath()
-        tri.move(to: CGPoint(x: -8, y: 14))
-        tri.addLine(to: CGPoint(x: 14, y: 0))
-        tri.addLine(to: CGPoint(x: -8, y: -14))
+        tri.move(to: CGPoint(x: -8, y: 13))
+        tri.addLine(to: CGPoint(x: 13, y: 0))
+        tri.addLine(to: CGPoint(x: -8, y: -13))
         tri.close()
         let icon = SKShapeNode(path: tri.cgPath)
         icon.position.x = 2
@@ -228,65 +205,7 @@ final class SplashScene: SKScene, SafeAreaScene {
         addChild(play)
     }
 
-    // MARK: - Layout (scene is 390 pt tall; positions follow the design's percentages)
-
-    private var stopX: CGFloat { size.width * 0.8 }
-
-    private func layout() {
-        let w = size.width, h = size.height
-        rays.position = CGPoint(x: w / 2, y: h - ((isPad ? 0.16 : 0.10) * h + 95))
-        grass.size = CGSize(width: w, height: 12)
-
-        let logoWidth = min(0.66 * w, 560)
-        logo.size = CGSize(width: logoWidth, height: logoWidth * 220 / 674)
-        logo.position = CGPoint(x: w / 2, y: h - (isPad ? 0.14 : 0.10) * h - logo.size.height * 0.8)
-
-        let roadRect = CGRect(x: 0.12 * w - 14, y: 42, width: 0.68 * w + 28, height: 32)
-        road.path = CGPath(roundedRect: roadRect, cornerWidth: 16, cornerHeight: 16, transform: nil)
-        dashes.forEach { $0.removeFromParent() }
-        dashes = stride(from: CGFloat(0), to: 0.68 * w, by: 26).map { x in
-            let d = SKSpriteNode(color: Palette.paper, size: CGSize(width: 14, height: 3))
-            d.anchorPoint = CGPoint(x: 0, y: 0.5)
-            d.position = CGPoint(x: 0.12 * w + x, y: 58)
-            d.zPosition = 2
-            addChild(d)
-            return d
-        }
-
-        stopSign.position = CGPoint(x: stopX + 30, y: 44)
-        if phase == .loading {
-            bunny.position = CGPoint(x: stopX + 62, y: 44)
-            girl.position = CGPoint(x: stopX + 96, y: 44)
-        }
-        play.position = CGPoint(x: w / 2, y: (isPad ? 130 : 97) + 48)
-        notes.forEach(placeNote)
-        placeBus()
-        updateHills()
-    }
-
-    /// The bus front follows the progress along the road; the door ends up at the stop.
-    private func placeBus() {
-        let w = size.width
-        let left = 0.12 * w + 0.68 * w * progress
-        bus.position = CGPoint(x: left - 0.78 * 120 + 60, y: 34 + 37.5)
-        let length = 0.68 * w * progress
-        for d in dashes {
-            let x = d.position.x - 0.12 * w
-            d.isHidden = x >= length
-            d.size.width = clamp(length - x, 0, 14)
-        }
-    }
-
-    private func updateHills() {
-        for (i, layer) in hills.enumerated() {
-            let offset = reduceMotion ? 0 : -positiveMod(elapsed * 1024 / layer.period, 1024)
-            for (k, tile) in layer.tiles.enumerated() {
-                tile.position = CGPoint(x: offset + CGFloat(k) * 1024, y: i == 1 ? -10 : 0)
-            }
-        }
-    }
-
-    // MARK: - Loading: real work, shown as the bus driving
+    // MARK: - Loading: real work, shown as passengers getting on
 
     private func startLoading() {
         let scale = view?.contentScaleFactor ?? 2
@@ -294,7 +213,7 @@ final class SplashScene: SKScene, SafeAreaScene {
         tasksTotal = 2 + chunkIndices.count
 
         // 1. All game textures into GPU memory.
-        let names = Art.sizes.keys.filter { !$0.hasPrefix("splash") && $0 != "logo_happybus" }
+        let names = Art.sizes.keys.filter { $0 != "logo_happybus" }
         SKTexture.preload(names.map { Art.texture($0) }) { [weak self] in
             DispatchQueue.main.async { self?.tasksDone += 1 }
         }
@@ -312,94 +231,110 @@ final class SplashScene: SKScene, SafeAreaScene {
         let dt = CGFloat(lastTime == 0 ? 1.0 / 60 : min(1.0 / 20, currentTime - lastTime))
         lastTime = currentTime
         elapsed += dt
-        updateHills()
-
         guard phase == .loading else { return }
-        // Waiting passengers wave: frames swap every 0.42 s, the two of them out of step.
-        waveTimer += dt
-        if waveTimer > 0.42 {
-            waveTimer = 0
-            waveFrame.toggle()
-            bunny.texture = Art.texture(waveFrame ? "bunny_stand" : "bunny_wave")
-            girl.texture = Art.texture(waveFrame ? "girl_wave" : "girl_stand")
+
+        // Waiting passengers bounce on the spot, out of step.
+        if !reduceMotion {
+            for (i, p) in queue.enumerated() where i >= boarded {
+                let y = p.userData?["y"] as? CGFloat ?? 0
+                p.position.y = y + abs(sin(elapsed * 5 + CGFloat(i))) * 4
+            }
         }
 
-        // The bus never gets ahead of the real loading, and the drive takes at least 1.5 s.
+        // Progress never gets ahead of the real loading, and it takes at least 1.5 s.
         let loaded = CGFloat(tasksDone) / CGFloat(max(1, tasksTotal))
-        let speed = 0.5 + 0.35 * abs(sin(elapsed / 0.7)) * CGFloat.random(in: 0...1)
-        progress = min(progress + dt * speed, loaded, elapsed / Self.minDuration)
-        placeBus()
-        if progress >= 1 {
-            phase = .arriving
-            arrive()
+        progress = min(loaded, elapsed / Self.minDuration)
+        // Passenger i gets on once another fifth is loaded, at most one hop every 0.25 s.
+        if boarded < 5, progress >= CGFloat(boarded + 1) / 5 - 0.001, elapsed - lastHop >= 0.25 {
+            hop(boarded)
+            boarded += 1
+            lastHop = elapsed
         }
     }
 
-    // MARK: - Arrival: doors open, passengers board, Play pops up
+    /// A passenger jumps from the queue into the open door; a circle lights up when they are in.
+    private func hop(_ i: Int) {
+        let p = queue[i]
+        p.position.y = p.userData?["y"] as? CGFloat ?? p.position.y
+        let doorX = Self.busX + 160 * Self.busScale
+        let t = Self.hopTime
+        let across = SKAction.moveTo(x: doorX - 22, duration: t)
+        across.timingMode = .easeInEaseOut
+        let up = SKAction.moveBy(x: 0, y: 46, duration: t / 2)
+        up.timingMode = .easeOut
+        let down = SKAction.moveBy(x: 0, y: -46, duration: t / 2)
+        down.timingMode = .easeIn
+        p.run(.sequence([
+            .group([across, .sequence([up, down]), .sequence([.wait(forDuration: t * 0.8), .fadeOut(withDuration: t * 0.2)])]),
+            .run { [weak self] in self?.didBoard(i) },
+        ]))
+        Sound.shared.play("boing", volume: 0.5)
+    }
 
-    private func arrive() {
-        rig.removeAction(forKey: "rumble")
-        wheels.forEach { $0.removeAction(forKey: "roll") }
-        let doorTarget = stopX - 51
-        let open = SKAction.run { [weak self] in
-            guard let self else { return }
-            Sound.shared.play("door", volume: 0.7)
-            self.doorLeft.run(.moveTo(x: self.busLocal(150.5, 101).x - 7, duration: 0.4))
-            self.doorRight.run(.moveTo(x: self.busLocal(170.5, 101).x + 7, duration: 0.4))
-        }
-        let close = SKAction.run { [weak self] in
-            guard let self else { return }
-            Sound.shared.play("door", volume: 0.6)
-            self.doorLeft.run(.moveTo(x: self.busLocal(150.5, 101).x, duration: 0.4))
-            self.doorRight.run(.moveTo(x: self.busLocal(170.5, 101).x, duration: 0.4))
-        }
-        func walk(_ p: SKSpriteNode, _ kind: String) -> SKAction {
-            .run {
-                p.texture = Art.texture(kind + "_stand")
-                let m = SKAction.moveTo(x: doorTarget, duration: 1)
-                m.timingMode = .easeIn
-                p.run(m)
-            }
-        }
-        func board(_ p: SKSpriteNode) -> SKAction {
-            .run {
-                p.run(.fadeOut(withDuration: 0.3))
-                Sound.shared.play("ding", volume: 0.8)
-            }
-        }
+    private func didBoard(_ i: Int) {
+        Sound.shared.play("ding", volume: 0.8)
+        let c = counters[i]
+        c.fillColor = Palette.yellow
+        c.run(.sequence([.scale(to: 1.25, duration: 0.1), .scale(to: 13.0 / 12, duration: 0.12)]))
+        landed += 1
+        if landed == 5 { closeDoors() }
+    }
+
+    // MARK: - All aboard: doors close, riders show, Play pops up
+
+    private func closeDoors() {
+        phase = .closing
+        let t: TimeInterval = 0.7
         run(.sequence([
-            .wait(forDuration: 0.3), open,
-            .wait(forDuration: 0.4), walk(bunny, "bunny"),
-            .wait(forDuration: 1.0), board(bunny), walk(girl, "girl"),
-            .wait(forDuration: 1.0), board(girl),
-            .wait(forDuration: 0.4), close,
+            .wait(forDuration: 0.2),
+            .run { [weak self] in
+                guard let self else { return }
+                Sound.shared.play("door", volume: 0.7)
+                self.riders.run(.fadeIn(withDuration: t))
+                let art = self.art
+                art.node.run(.customAction(withDuration: t) { _, e in art.setDoor(1 - e / CGFloat(t)) })
+            },
+            .wait(forDuration: t + 0.15),
             .run { [weak self] in self?.showPlay() },
         ]))
     }
 
     private func showPlay() {
         phase = .ready
+        for (i, c) in counters.enumerated() {
+            let a = SKAction.scale(to: 0, duration: 0.18)
+            a.timingMode = .easeIn
+            c.run(.sequence([.wait(forDuration: 0.04 * Double(i)), a]))
+        }
         Sound.shared.play("pop")
         let up = SKAction.scale(to: 1.15, duration: 0.25)
         up.timingMode = .easeOut
         let settle = SKAction.scale(to: 1, duration: 0.2)
         settle.timingMode = .easeInEaseOut
-        play.run(.sequence([up, settle, .run { [weak self] in
+        play.run(.sequence([.wait(forDuration: 0.2), up, settle, .run { [weak self] in
             if self?.autoplay == true { self?.run(.sequence([.wait(forDuration: 0.6), .run { self?.pressPlay() }])) }
         }]))
     }
 
+    /// Play: the bus honks and drives off to the right, then the garage opens.
     private func pressPlay() {
         guard phase == .ready else { return }
-        phase = .arriving  // ignore further taps
+        phase = .leaving
         Sound.shared.play("horn")
-        play.childNode(withName: "face")?.position.y = -6
-        run(.sequence([.wait(forDuration: 0.15), .run { [weak self] in self?.onPlay?() }]))
+        play.childNode(withName: "face")?.position.y = -5
+        play.run(.sequence([.wait(forDuration: 0.12), .scale(to: 0, duration: 0.18)]))
+        let squash = SKAction.sequence([.scaleX(to: 1.03, y: 0.95, duration: 0.1), .scale(to: 1, duration: 0.12)])
+        let drive = SKAction.moveBy(x: 1000, y: 0, duration: 1.1)
+        drive.timingMode = .easeIn
+        let spin = SKAction.repeatForever(.rotate(byAngle: -2 * .pi, duration: 0.35))
+        wheels.forEach { $0.run(.sequence([.wait(forDuration: 0.25), spin])) }
+        busNode.run(.sequence([squash, .wait(forDuration: 0.05), drive]))
+        run(.sequence([.wait(forDuration: 1.0), .run { [weak self] in self?.onPlay?() }]))
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard phase == .ready, let t = touches.first else { return }
         let p = t.location(in: self)
-        if hypot(p.x - play.position.x, p.y - play.position.y) < 72 { pressPlay() }
+        if hypot(p.x - play.position.x, p.y - play.position.y) < 64 { pressPlay() }
     }
 }

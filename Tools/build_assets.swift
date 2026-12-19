@@ -11,10 +11,9 @@ let catalog = root.appendingPathComponent("HappyBus/Resources/Assets.xcassets")
 let artJSON = root.appendingPathComponent("HappyBus/Resources/art.json")
 let fm = FileManager.default
 
-/// Sprites the game uses. Older drafts in Design/svg (passenger_*, prop_busstop) are skipped,
-/// and the splash rays and the sun are drawn in code (a 1200×1200 texture would be far too large).
+/// Sprites the game uses. Older drafts in Design/svg (passenger_*, prop_busstop) are skipped.
 /// The wide panoramas bd_* (2244 points) get only an @2x image: @3x would take 31 MB of texture memory.
-let skip: Set<String> = ["passenger_boy", "passenger_girl", "passenger_gran", "prop_busstop", "splash_rays",
+let skip: Set<String> = ["passenger_boy", "passenger_girl", "passenger_gran", "prop_busstop",
                          "sun_face", "sun_face_blink", "sun_rays"]  // the sun is now a plain circle drawn in code
 
 func loadSVG(_ name: String) -> NSImage {
@@ -116,30 +115,67 @@ do {
     print("✓ AppIcon 1024×1024")
 }
 
-// MARK: - iOS launch screen: a static picture (logo over the bus) on a sky-coloured background.
+// MARK: - iOS launch screen: the bus stop of the loading scene (design variant 4 "Остановка"),
+// doors closed, riders in the windows and three passengers waving at the stop.
+// iOS shows this picture unscaled and centred on a sky-coloured background. It is the design's
+// 844×390 frame with more sky and hills at the sides and more sky above and grass below,
+// so that on a 390-point-tall phone it lines up with the first frame of SplashScene.
 do {
-    let logo = loadSVG("logo_happybus"), body = loadSVG("body_yellow"), wheel = loadSVG("wheel"), driver = loadSVG("driver")
-    let doorL = loadSVG("door_left_yellow"), doorR = loadSVG("door_right_yellow")
-    let w: CGFloat = 340, h: CGFloat = 270
+    let W: CGFloat = 960, H: CGFloat = 510
+    let ox = (W - 844) / 2, oy = (H - 390) / 2
     let set = catalog.appendingPathComponent("LaunchLogo.imageset")
     try? fm.removeItem(at: set)
     try! fm.createDirectory(at: set, withIntermediateDirectories: true)
     var images: [[String: String]] = [["idiom": "universal", "scale": "1x"]]
+    func hex(_ v: Int) -> NSColor {
+        NSColor(srgbRed: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
+    }
+    let plum = hex(0x3A2E5C)
     for scale in [2, 3] {
-        let rep = bitmap(width: Int(w) * scale, height: Int(h) * scale, alpha: true)
+        let k = CGFloat(scale)
+        let rep = bitmap(width: Int(W * k), height: Int(H * k), alpha: true)
+        // Design frame (y down) to bitmap pixels (y up).
+        func r(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> NSRect {
+            NSRect(x: (ox + x) * k, y: (H - oy - y - h) * k, width: w * k, height: h * k)
+        }
+        func img(_ name: String, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) {
+            loadSVG(name).draw(in: r(x, y, w, h))
+        }
+        func box(_ rect: NSRect, _ fill: NSColor, stroke: CGFloat = 0, radius: CGFloat = 0) {
+            let p = NSBezierPath(roundedRect: rect, xRadius: radius * k, yRadius: radius * k)
+            fill.setFill(); p.fill()
+            if stroke > 0 { plum.setStroke(); p.lineWidth = stroke * k; p.stroke() }
+        }
         render(rep) {
-            let k = CGFloat(scale)
-            logo.draw(in: NSRect(x: 0, y: (h - 111) * k, width: w * k, height: 111 * k))
-            // Bus at 0.7 scale, centred under the logo (320×200 y-down design space).
-            let s: CGFloat = 0.7, ox = (w - 320 * s) / 2, oy: CGFloat = 4
-            func r(_ x: CGFloat, _ y: CGFloat, _ bw: CGFloat, _ bh: CGFloat) -> NSRect {
-                NSRect(x: (ox + x * s) * k, y: (oy + (200 - y - bh) * s) * k, width: bw * s * k, height: bh * s * k)
+            hex(0x8FD3F4).setFill(); NSRect(x: 0, y: 0, width: W * k, height: H * k).fill()
+            img("sun_simple", 752, 22, 60, 60)
+            img("cloud_puffy", 30, 26, 118, 66)
+            img("cloud_small", 640, 96, 60, 43)
+            for dx: CGFloat in [-1024, 0, 1024] { img("bg2_far_hills", -90 + dx, 0, 1024, 390) }
+            for dx: CGFloat in [-1024, 0, 1024] { img("bg3_near_hills", -160 + dx, 14, 1024, 390) }
+            let left = -ox - 10, width = W + 20
+            box(r(left, 372, width, 20 + oy), hex(0x7DCF5A))
+            box(r(left, 352, width, 38), hex(0x7A6E96), stroke: 4)
+            var x = left + 12
+            while x < left + width { box(r(x, 369, 20, 4), hex(0xFFF6E5), radius: 2); x += 40 }
+            box(r(left, 340, width, 14), hex(0xE9E5F2), stroke: 3)
+            img("logo_happybus", 422 - 225, 6, 450, 450 * 220 / 674)
+            // The bus: 320×200 design space at (120, 211.75), scale 0.75; doors closed.
+            let bx: CGFloat = 120, by: CGFloat = 352 - 187 * 0.75, s: CGFloat = 0.75
+            func bus(_ name: String, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) {
+                img(name, bx + x * s, by + y * s, w * s, h * s)
             }
-            body.draw(in: r(0, 0, 320, 200))
-            driver.draw(in: r(250, 46, 52, 52))
-            doorL.draw(in: r(140, 46, 21, 110))
-            doorR.draw(in: r(160, 46, 21, 110))
-            for wx in [82.0, 244.0] { wheel.draw(in: r(wx - 32, 160 - 32, 64, 64)) }
+            bus("bus_ny_retro_body", 0, 0, 320, 200)
+            bus("bus_ny_retro_passengers_demo", 0, 0, 320, 200)
+            bus("bus_ny_retro_driver", 0, 0, 320, 200)
+            bus("bus_ny_retro_door_left", 141, 47, 18, 108)
+            bus("bus_ny_retro_door_right", 161, 47, 18, 108)
+            bus("bus_ny_retro_wheel", 50, 128, 64, 64)
+            bus("bus_ny_retro_wheel", 212, 128, 64, 64)
+            img("stop_sign", 372, 214, 46, 128)
+            for (i, n) in ["girl", "bunny", "gran"].enumerated() {
+                img(n + "_wave", 446 + CGFloat(i) * 56, 344 - 86 * 0.9, 56 * 0.9, 86 * 0.9)
+            }
         }
         let file = "LaunchLogo@\(scale)x.png"
         writePNG(rep, to: set.appendingPathComponent(file))

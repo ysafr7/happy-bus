@@ -1,23 +1,27 @@
+import CoreImage
 import SpriteKit
 import UIKit
 
 /// The island map (design: "Happy Bus: карта островов"). Four islands, ten round badges and a ring road.
 /// Tap a badge: the bus drives there along the roads by the shortest way, then that place's level starts.
 /// Tapping the badge the bus already stands on starts it at once.
+/// The place the bus stands on is in the spotlight (design "Happy Bus: активная локация на карте", variant D):
+/// its badge is bigger, sits on a yellow rim and breathes; the other badges are smaller and paler. No names.
 final class MapScene: SKScene, SafeAreaScene {
     var safeInsets: UIEdgeInsets = .zero { didSet { layout() } }
     var onPick: ((Location) -> Void)?
     var onBack: (() -> Void)?
 
     private let map = Art.sprite("map_islands")
-    private var badges: [String: SKSpriteNode] = [:]
-    private let ring = SKShapeNode()
+    /// Per place: the node that is moved and scaled, the badge picture and the yellow rim.
+    private var badges: [String: SKNode] = [:]
+    private var badgeSprites: [String: SKSpriteNode] = [:]
+    private var rims: [String: SKNode] = [:]
+    /// Pale copies of the badges for the places out of the spotlight.
+    private var paleTextures: [String: SKTexture] = [:]
     private let bus = SKNode()
     private let busSprite = Art.sprite("map_bus")
     private let back = SKNode()
-    private let title = SKNode()
-    private let titleLabel = SKLabelNode()
-    private let titlePill = SKShapeNode()
 
     /// Where the bus stands: "depot" or a place id. Remembered between launches.
     private var at = UserDefaults.standard.string(forKey: "mapAt") ?? MapRoads.depot
@@ -43,17 +47,21 @@ final class MapScene: SKScene, SafeAreaScene {
         addChild(map)
 
         for loc in Location.all {
+            let node = SKNode()
+            node.zPosition = 2
+            let rim = SKNode()
+            rim.zPosition = -1
+            rim.isHidden = true
+            node.addChild(rim)
             let b = Art.sprite(loc.badge)
             b.anchorPoint = CGPoint(x: 0.5, y: 1 - 0.472)
-            b.zPosition = 2
-            addChild(b)
-            badges[loc.id] = b
+            node.addChild(b)
+            addChild(node)
+            badges[loc.id] = node
+            badgeSprites[loc.id] = b
+            rims[loc.id] = rim
+            paleTextures[loc.id] = Self.pale(loc.badge)
         }
-
-        ring.strokeColor = Palette.coral
-        ring.lineWidth = 4
-        ring.zPosition = 1.5
-        addChild(ring)
 
         busSprite.anchorPoint = CGPoint(x: 0.5, y: 0)
         bus.addChild(busSprite)
@@ -61,9 +69,8 @@ final class MapScene: SKScene, SafeAreaScene {
         addChild(bus)
 
         buildBack()
-        buildTitle()
         layout()
-        if at != MapRoads.depot, let loc = Location.named(at) { showTitle(loc.name, animated: false) }
+        spotlight(Location.named(at) != nil ? at : nil)
 
         // Debug aid: `-autoloc london` drives to a place on its own.
         if let id = UserDefaults.standard.string(forKey: "autoloc"), Location.named(id) != nil {
@@ -89,18 +96,69 @@ final class MapScene: SKScene, SafeAreaScene {
         map.position = CGPoint(x: size.width / 2, y: size.height / 2)
         map.size = CGSize(width: 844 * k, height: 390 * k)
         for loc in Location.all {
-            guard let b = badges[loc.id] else { continue }
-            b.position = point(loc.mapPos)
-            b.size = CGSize(width: 100 * k, height: 106 * k)
+            badges[loc.id]?.position = point(loc.mapPos)
+            badgeSprites[loc.id]?.size = CGSize(width: 100 * k, height: 106 * k)
+            if let rim = rims[loc.id] { buildRim(rim) }
         }
-        let dash = CGPath(ellipseIn: CGRect(x: -56 * k, y: -56 * k, width: 112 * k, height: 112 * k), transform: nil)
-        ring.path = dash.copy(dashingWithPhase: 0, lengths: [12 * k, 9 * k])
         busSprite.size = CGSize(width: 62 * k, height: 62 * k * 200 / 320)
         if !moving { placeBus(at: MapRoads.position(at), resting: true) }
-        updateRing()
         let left = max(safeInsets.left, 12) + 34, top = size.height - max(safeInsets.top, 4) - 34
         back.position = CGPoint(x: left, y: top)
-        title.position = CGPoint(x: size.width / 2, y: top)
+    }
+
+    /// The yellow rim under the active badge: a disc 0.944 of the badge wide, centred 2.3 % of its height
+    /// below the anchor, with a 3-point plum outline and a plum shadow 6 points lower.
+    private func buildRim(_ rim: SKNode) {
+        rim.removeAllChildren()
+        let r = 47.2 * k
+        let centre = CGPoint(x: 0, y: -0.023 * 106 * k)
+        for (radius, dy, color) in [(r + 3 * k, -6 * k, Palette.plum), (r + 3 * k, 0, Palette.plum), (r, 0, Palette.yellow)] {
+            let c = SKShapeNode(circleOfRadius: radius)
+            c.position = CGPoint(x: centre.x, y: centre.y + dy)
+            c.fillColor = color
+            c.strokeColor = .clear
+            rim.addChild(c)
+        }
+    }
+
+    /// A badge with less colour and a little lighter, like CSS `saturate(.45) brightness(1.04)`.
+    /// Worked out in sRGB so the colours match the design.
+    private static func pale(_ name: String) -> SKTexture? {
+        guard let cg = Art.cgImage(name), let srgb = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let image = CIImage(cgImage: cg)
+        let grey = image.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 0.45])
+        let k: CGFloat = 1.04
+        let light = grey.applyingFilter("CIColorMatrix", parameters: [
+            "inputRVector": CIVector(x: k, y: 0, z: 0, w: 0),
+            "inputGVector": CIVector(x: 0, y: k, z: 0, w: 0),
+            "inputBVector": CIVector(x: 0, y: 0, z: k, w: 0),
+        ])
+        let context = CIContext(options: [.workingColorSpace: srgb, .outputColorSpace: srgb])
+        guard let out = context.createCGImage(light, from: image.extent, format: .RGBA8, colorSpace: srgb) else { return nil }
+        return SKTexture(cgImage: out)
+    }
+
+    /// Puts one place in the spotlight and the others in the shade.
+    private func spotlight(_ id: String?) {
+        for (key, node) in badges {
+            let on = key == id
+            node.removeAction(forKey: "breathe")
+            rims[key]?.isHidden = !on
+            if let loc = Location.named(key) {
+                badgeSprites[key]?.texture = on ? Art.texture(loc.badge) : (paleTextures[key] ?? Art.texture(loc.badge))
+            }
+            node.zPosition = on ? 3 : 2
+            let target: CGFloat = on ? 1.14 : 0.9
+            node.run(.scale(to: target, duration: 0.2), withKey: "breathe")
+            if on, !reduceMotion {
+                let up = SKAction.scale(to: 1.2, duration: 0.8)
+                let down = SKAction.scale(to: 1.14, duration: 0.8)
+                up.timingMode = .easeInEaseOut
+                down.timingMode = .easeInEaseOut
+                node.run(.sequence([.scale(to: 1.14, duration: 0.2), .repeatForever(.sequence([up, down]))]),
+                         withKey: "breathe")
+            }
+        }
     }
 
     private func placeBus(at p: CGPoint, resting: Bool) {
@@ -110,19 +168,7 @@ final class MapScene: SKScene, SafeAreaScene {
         bus.position = CGPoint(x: q.x, y: q.y + hop * busSprite.size.height * 0.06)
     }
 
-    private func updateRing() {
-        if let b = badges[at] {
-            ring.isHidden = false
-            ring.position = b.position
-            if ring.action(forKey: "spin") == nil, !reduceMotion {
-                ring.run(.repeatForever(.rotate(byAngle: -.pi * 2, duration: 6)), withKey: "spin")
-            }
-        } else {
-            ring.isHidden = true
-        }
-    }
-
-    // MARK: Buttons and title
+    // MARK: Back button
 
     private func buildBack() {
         let r: CGFloat = 24
@@ -146,34 +192,6 @@ final class MapScene: SKScene, SafeAreaScene {
         addChild(back)
     }
 
-    private func buildTitle() {
-        titlePill.fillColor = Palette.paper
-        titlePill.strokeColor = Palette.plum
-        titlePill.lineWidth = 3
-        title.addChild(titlePill)
-        titleLabel.fontName = HUD.roundedFontName
-        titleLabel.fontSize = 22
-        titleLabel.fontColor = Palette.plum
-        titleLabel.verticalAlignmentMode = .center
-        titleLabel.zPosition = 1
-        title.addChild(titleLabel)
-        title.zPosition = 10
-        title.alpha = 0
-        addChild(title)
-    }
-
-    private func showTitle(_ text: String, animated: Bool) {
-        titleLabel.text = text
-        let w = titleLabel.frame.width + 40
-        titlePill.path = CGPath(roundedRect: CGRect(x: -w / 2, y: -19, width: w, height: 38),
-                                cornerWidth: 19, cornerHeight: 19, transform: nil)
-        title.removeAllActions()
-        guard animated else { title.alpha = 1; return }
-        title.alpha = 1
-        title.setScale(0.6)
-        title.run(.scale(to: 1, duration: 0.18))
-    }
-
     // MARK: Touches
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -194,10 +212,7 @@ final class MapScene: SKScene, SafeAreaScene {
 
     private func pick(_ id: String) {
         guard let loc = Location.named(id), !moving, !picked else { return }
-        if let b = badges[id] {
-            b.run(.sequence([.scale(to: 1.12, duration: 0.08), .scale(to: 1, duration: 0.12)]))
-        }
-        showTitle(loc.name, animated: true)
+        badgeSprites[id]?.run(.sequence([.scale(to: 1.12, duration: 0.08), .scale(to: 1, duration: 0.12)]))
         SurfaceCache.shared.prerender(loc, scale: view?.contentScaleFactor ?? 2)
         if id == at {
             start(loc)
@@ -208,7 +223,6 @@ final class MapScene: SKScene, SafeAreaScene {
         leg = 0
         legTime = 0
         moving = true
-        ring.isHidden = true
     }
 
     private func start(_ loc: Location) {
@@ -243,7 +257,7 @@ final class MapScene: SKScene, SafeAreaScene {
         at = path.last ?? at
         UserDefaults.standard.set(at, forKey: "mapAt")
         placeBus(at: MapRoads.position(at), resting: true)
-        updateRing()
+        spotlight(Location.named(at) != nil ? at : nil)
         Sound.shared.play("pop")
         if let loc = Location.named(at) { start(loc) }
     }
