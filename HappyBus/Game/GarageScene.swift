@@ -3,7 +3,7 @@ import UIKit
 
 /// Choosing the bus (design: "Happy Bus: выбор автобуса"). A garage with a turntable and no words:
 /// the yellow arrows, a swipe or the little buses along the bottom change the bus, tapping the bus
-/// honks, and the green button drives off to the map. The bus is built from the same layers as in the game.
+/// honks, and the red (coral) button drives off to the map. The bus is built from the same layers as in the game.
 final class GarageScene: SKScene, SafeAreaScene {
     var safeInsets: UIEdgeInsets = .zero { didSet { layout() } }
     var onGo: ((BusModel) -> Void)?
@@ -50,7 +50,7 @@ final class GarageScene: SKScene, SafeAreaScene {
         addChild(background)
 
         makeRound(back, radius: 24, fill: Palette.paper) { arrow(pointingLeft: true, size: 10) }
-        makeRound(go, radius: 33, fill: Palette.green) { playTriangle() }
+        makeRound(go, radius: 33, fill: Palette.coral) { playTriangle() }
         makeRound(prevButton, radius: 30, fill: Palette.yellow) { arrow(pointingLeft: true, size: 12) }
         makeRound(nextButton, radius: 30, fill: Palette.yellow) { arrow(pointingLeft: false, size: 12) }
 
@@ -362,7 +362,7 @@ final class GarageScene: SKScene, SafeAreaScene {
                            .scale(to: 1, duration: 0.08)]), withKey: "honk")
     }
 
-    /// The green button: honk and drive off to the right, then the map opens.
+    /// The red (coral) button: honk and drive off to the right, then the map opens.
     private func drive() {
         guard !busy, !leaving, let rig else { return }
         leaving = true

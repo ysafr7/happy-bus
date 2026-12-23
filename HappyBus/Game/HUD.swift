@@ -3,7 +3,7 @@ import UIKit
 
 /// On-screen controls, attached to the camera. No words: only shapes, icons and numbers.
 /// Left half of the screen = brake, right half = gas, yellow circle = the verse action (horn),
-/// small button top left = pause for the parent (hold 2 seconds).
+/// small button top left = pause for the parent (hold 1 second).
 final class HUD: SKNode {
     private enum Role { case gas, brake, verse, pause }
 
@@ -63,7 +63,7 @@ final class HUD: SKNode {
         brake.position = CGPoint(x: left + half, y: bottom + half + 6)
         gas.position = CGPoint(x: right - half, y: bottom + half + 6)
         verse.position = CGPoint(x: gas.position.x - half - Self.verseRadius - 22, y: gas.position.y)
-        pause.position = CGPoint(x: left + 22, y: top - 22)
+        pause.position = CGPoint(x: left + 27, y: top - 27)
         noteBadge.position = CGPoint(x: right - 52, y: top - 20)
         passengerBadge.position = CGPoint(x: noteBadge.position.x - 112, y: top - 20)
         (overlay.childNode(withName: "dim") as? SKSpriteNode)?.size = CGSize(width: size.width + 40, height: size.height + 40)
@@ -163,11 +163,11 @@ final class HUD: SKNode {
     }
 
     private func startPauseHold() {
-        let duration: TimeInterval = 2
+        let duration: TimeInterval = 1
         pauseRing.run(.sequence([
             .customAction(withDuration: duration) { node, elapsed in
                 let f = elapsed / CGFloat(duration)
-                let path = UIBezierPath(arcCenter: .zero, radius: 27, startAngle: .pi / 2,
+                let path = UIBezierPath(arcCenter: .zero, radius: 33, startAngle: .pi / 2,
                                         endAngle: .pi / 2 - 2 * .pi * f, clockwise: false)
                 (node as? SKShapeNode)?.path = path.cgPath
             },
@@ -228,13 +228,13 @@ final class HUD: SKNode {
 
     private static func pauseButton() -> SKNode {
         let node = SKNode()
-        let face = SKShapeNode(circleOfRadius: 20)
+        let face = SKShapeNode(circleOfRadius: 26)
         face.name = "face"
         face.fillColor = Palette.paper.withAlphaComponent(0.85)
         face.strokeColor = Palette.plum
         face.lineWidth = 3
-        for x in [CGFloat(-5), 5] {
-            let bar = SKShapeNode(rect: CGRect(x: x - 2.5, y: -8, width: 5, height: 16), cornerRadius: 2)
+        for x in [CGFloat(-6.5), 6.5] {
+            let bar = SKShapeNode(rect: CGRect(x: x - 3.25, y: -10.5, width: 6.5, height: 21), cornerRadius: 2.6)
             bar.fillColor = Palette.plum
             bar.strokeColor = .clear
             bar.zPosition = 1
