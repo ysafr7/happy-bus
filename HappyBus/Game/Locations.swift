@@ -8,6 +8,8 @@ struct Roadside {
     let flipped: Bool
     /// The point that stands on the ground, in the picture's points from its top left (the design's ax, ay).
     let foot: CGPoint
+    /// Things on wheels or on four legs lean with the road; trees, poles and the snowman stay upright.
+    var leans: Bool { ["london_double_decker", "ny_taxi", "safari_elephant", "safari_lion"].contains(name) }
 }
 
 /// The ten places on the island map (design: "Happy Bus: карта островов"), with the level art of

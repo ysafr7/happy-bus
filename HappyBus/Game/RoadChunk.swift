@@ -87,8 +87,16 @@ final class RoadChunk {
                 let s = Art.sprite(item.name, scale: item.scale)
                 s.anchorPoint = CGPoint(x: item.foot.x / size.width, y: 1 - item.foot.y / size.height)
                 if item.flipped { s.xScale = -s.xScale }
-                let top = max(terrain.height(wx - half), terrain.height(wx), terrain.height(wx + half))
-                s.position = CGPoint(x: wx - x0, y: top + 12)
+                // Never let it float: stand on the lowest road point under its feet (the road in front hides
+                // whatever sinks a little). Wheels and legs span about half the picture; those lean with the road.
+                let reach = half * 0.55
+                let left = terrain.height(wx - reach), right = terrain.height(wx + reach)
+                var ground = min(left, right, terrain.height(wx))
+                if item.leans {
+                    s.zRotation = max(-0.3, min(0.3, atan2(right - left, 2 * reach)))
+                    ground = min((left + right) / 2, terrain.height(wx))
+                }
+                s.position = CGPoint(x: wx - x0, y: ground + 12)
                 s.zPosition = Z.stops + 1
                 node.addChild(s)
             }
