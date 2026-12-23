@@ -12,7 +12,8 @@ let artJSON = root.appendingPathComponent("HappyBus/Resources/art.json")
 let fm = FileManager.default
 
 /// Sprites the game uses. Older drafts in Design/svg (passenger_*, prop_busstop) are skipped.
-/// The wide panoramas bd_* (2244 points) get only an @2x image: @3x would take 31 MB of texture memory.
+/// The wide panoramas bd_* (2244 points) and the settings background (1444) get only an @2x image:
+/// @3x would take far too much texture memory.
 let skip: Set<String> = ["passenger_boy", "passenger_girl", "passenger_gran", "prop_busstop",
                          "sun_face", "sun_face_blink", "sun_rays"]  // the sun is now a plain circle drawn in code
 
@@ -65,7 +66,7 @@ for name in names {
     try? fm.removeItem(at: set)
     try! fm.createDirectory(at: set, withIntermediateDirectories: true)
     var images: [[String: String]] = [["idiom": "universal", "scale": "1x"]]
-    for scale in name.hasPrefix("bd_") ? [2] : [2, 3] {
+    for scale in (name.hasPrefix("bd_") || name == "settings_bg") ? [2] : [2, 3] {
         let rep = bitmap(width: w * scale, height: h * scale, alpha: true)
         render(rep) { img.draw(in: NSRect(x: 0, y: 0, width: w * scale, height: h * scale)) }
         let file = "\(name)@\(scale)x.png"

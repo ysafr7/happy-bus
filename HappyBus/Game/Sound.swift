@@ -1,5 +1,31 @@
 import AVFoundation
 
+/// The parent's sound settings (settings screen): three volumes 0…100 in steps of 5 and a switch
+/// that turns all sound off. Kept in UserDefaults.
+enum AudioSettings {
+    enum Channel: String, CaseIterable { case music, coins, effects }
+
+    static let defaults: [Channel: Int] = [.music: 70, .coins: 50, .effects: 85]
+
+    static func volume(_ c: Channel) -> Int {
+        let d = UserDefaults.standard
+        return d.object(forKey: "vol_" + c.rawValue) == nil ? defaults[c]! : d.integer(forKey: "vol_" + c.rawValue)
+    }
+
+    static func setVolume(_ c: Channel, _ v: Int) {
+        UserDefaults.standard.set(max(0, min(100, v)), forKey: "vol_" + c.rawValue)
+        if c == .music { Music.shared.applySettings() }
+    }
+
+    static var muted: Bool {
+        get { UserDefaults.standard.bool(forKey: "muted") }
+        set { UserDefaults.standard.set(newValue, forKey: "muted"); Music.shared.applySettings() }
+    }
+
+    /// Multiplier for a channel: 0 when everything is off.
+    static func gain(_ c: Channel) -> Float { muted ? 0 : Float(volume(c)) / 100 }
+}
+
 /// Plays the short WAV effects with an AVAudioEngine pool, so rapid notes don't cut each other off.
 /// The session category is .ambient: the game respects the iPhone silent switch and mixes with other audio.
 final class Sound {
@@ -52,13 +78,15 @@ final class Sound {
     }
 
     func play(_ name: String, volume: Float = 1) {
-        guard let buffer = buffers[name], !players.isEmpty else { return }
+        // Collected notes are the "coins"; everything else is an effect.
+        let gain = AudioSettings.gain(name.hasPrefix("note_") ? .coins : .effects)
+        guard gain > 0, let buffer = buffers[name], !players.isEmpty else { return }
         if !engine.isRunning { resume() }
         guard engine.isRunning else { return }
         let p = players[nextPlayer]
         nextPlayer = (nextPlayer + 1) % players.count
         p.stop()
-        p.volume = volume
+        p.volume = volume * gain
         p.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
         p.play()
     }
@@ -78,7 +106,8 @@ final class Music {
     static let shared = Music()
 
     private let player: AVAudioPlayer?
-    private let volume: Float = 0.45
+    /// Full volume of the song, times the music setting.
+    private var volume: Float { 0.45 * AudioSettings.gain(.music) }
     private var wantsPlaying = false
     private var pauseWork: DispatchWorkItem?
 
@@ -115,6 +144,12 @@ final class Music {
             pauseWork = work
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.85, execute: work)
         }
+    }
+
+    /// The music setting changed: follow it at once if the song is playing.
+    func applySettings() {
+        guard let player, wantsPlaying else { return }
+        player.setVolume(volume, fadeDuration: 0.2)
     }
 
     /// Stops at once (scene change) and starts the song from the beginning next time.

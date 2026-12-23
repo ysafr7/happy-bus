@@ -131,6 +131,10 @@
     56,
     86
   ],
+  "btn_gear" : [
+    42,
+    42
+  ],
   "btn_horn" : [
     144,
     144
@@ -622,6 +626,50 @@
   "safari_lion" : [
     118,
     76
+  ],
+  "settings_bg" : [
+    1444,
+    390
+  ],
+  "settings_icon_coins" : [
+    56,
+    56
+  ],
+  "settings_icon_effects" : [
+    56,
+    56
+  ],
+  "settings_icon_music" : [
+    56,
+    56
+  ],
+  "settings_icon_silent" : [
+    56,
+    56
+  ],
+  "settings_lamp_off" : [
+    104,
+    80
+  ],
+  "settings_lamp_on" : [
+    104,
+    80
+  ],
+  "settings_speaker_off" : [
+    44,
+    44
+  ],
+  "settings_speaker_on" : [
+    44,
+    44
+  ],
+  "settings_thumb_body" : [
+    56,
+    44
+  ],
+  "settings_thumb_top" : [
+    56,
+    44
   ],
   "snow_snowman" : [
     86,

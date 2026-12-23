@@ -8,9 +8,12 @@ final class GarageScene: SKScene, SafeAreaScene {
     var safeInsets: UIEdgeInsets = .zero { didSet { layout() } }
     var onGo: ((BusModel) -> Void)?
     var onBack: (() -> Void)?
+    var onSettings: (() -> Void)?
 
     private let background = Art.sprite("garage_bg")
     private let back = SKNode()
+    /// Sound settings for the parent, next to the back button.
+    private let gear = SKNode()
     private let go = SKNode()
     private let prevButton = SKNode()
     private let nextButton = SKNode()
@@ -50,6 +53,11 @@ final class GarageScene: SKScene, SafeAreaScene {
         addChild(background)
 
         makeRound(back, radius: 24, fill: Palette.paper) { arrow(pointingLeft: true, size: 10) }
+        makeRound(gear, radius: 24, fill: Palette.paper) {
+            let g = Art.sprite("btn_gear")
+            g.size = CGSize(width: 30, height: 30)
+            return g
+        }
         makeRound(go, radius: 33, fill: Palette.coral) { playTriangle() }
         makeRound(prevButton, radius: 30, fill: Palette.yellow) { arrow(pointingLeft: true, size: 12) }
         makeRound(nextButton, radius: 30, fill: Palette.yellow) { arrow(pointingLeft: false, size: 12) }
@@ -72,6 +80,10 @@ final class GarageScene: SKScene, SafeAreaScene {
         layout()
         showBus(index, from: 0)
 
+        // Debug aid: `-autosettings YES` opens the sound settings.
+        if UserDefaults.standard.bool(forKey: "autosettings") {
+            run(.sequence([.wait(forDuration: 0.8), .run { [weak self] in self?.leaving = true; self?.onSettings?() }]))
+        }
         // Debug aid: `-autobus london` picks a bus and drives off on its own.
         if let id = UserDefaults.standard.string(forKey: "autobus"), let i = BusModel.all.firstIndex(where: { $0.id == id }) {
             run(.sequence([.wait(forDuration: 0.8), .run { [weak self] in self?.select(i, dir: 1) },
@@ -103,6 +115,7 @@ final class GarageScene: SKScene, SafeAreaScene {
         let left = max(safeInsets.left, 12), right = max(safeInsets.right, 12)
         let top = size.height - max(safeInsets.top, 6)
         back.position = CGPoint(x: left + 28, y: top - 32)
+        gear.position = CGPoint(x: back.position.x + 62, y: back.position.y)
         go.position = CGPoint(x: size.width - right - 37, y: top - 39)
         let arrowY = point(0, 180).y
         prevButton.position = CGPoint(x: max(left + 34, point(78, 0).x), y: arrowY)
@@ -407,6 +420,11 @@ final class GarageScene: SKScene, SafeAreaScene {
             press(back)
             leaving = true
             onBack?()
+        } else if hits(gear, p) {
+            Sound.shared.play("pop", volume: 0.7)
+            press(gear)
+            leaving = true
+            onSettings?()
         } else if hits(go, p) {
             drive()
         } else if hits(prevButton, p) {

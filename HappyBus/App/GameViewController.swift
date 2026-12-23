@@ -6,8 +6,8 @@ protocol SafeAreaScene: AnyObject {
     var safeInsets: UIEdgeInsets { get set }
 }
 
-/// Hosts the SpriteKit scenes: the splash (loading) scene, the garage (choose a bus), the island map,
-/// then a place's level.
+/// Hosts the SpriteKit scenes: the splash (loading) scene, the garage (choose a bus) with the sound
+/// settings behind its gear button, the island map, then a place's level.
 /// Scenes are always 390 points tall; their width follows the screen's aspect ratio,
 /// so iPad simply shows less road to each side.
 final class GameViewController: UIViewController {
@@ -60,7 +60,14 @@ final class GameViewController: UIViewController {
         let g = GarageScene(size: sceneSize)
         g.onGo = { [weak self] _ in self?.showMap() }
         g.onBack = { [weak self] in self?.showSplash(transition: .fade(with: Palette.paper, duration: 0.5)) }
+        g.onSettings = { [weak self] in self?.showSettings() }
         present(g, transition: .fade(with: Palette.paper, duration: 0.5))
+    }
+
+    private func showSettings() {
+        let s = SettingsScene(size: sceneSize)
+        s.onBack = { [weak self] in self?.showGarage() }
+        present(s, transition: .fade(with: Palette.paper, duration: 0.4))
     }
 
     private func showMap() {
